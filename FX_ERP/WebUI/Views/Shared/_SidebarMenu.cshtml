@@ -1,0 +1,203 @@
+<!-- Sidebar -->
+<ul class="navbar-nav bg-gradient-primary sidebar sidebar-dark accordion" id="accordionSidebar">
+
+    <!-- Sidebar - Brand -->
+    <a class="sidebar-brand d-flex align-items-center justify-content-center" href="@Url.Action("Index", "Home")">
+        <div class="sidebar-brand-icon rotate-n-15">
+            <i class="fas fa-project-diagram"></i>
+        </div>
+        <div class="sidebar-brand-text mx-3">ERP</div>
+    </a>
+
+    <hr class="sidebar-divider my-0" />
+
+    <!-- Admin Section -->
+    <div class="sidebar-heading">Admin</div>
+
+    <li class="nav-item">
+        <a class="nav-link collapsed" href="#" data-bs-toggle="collapse" data-bs-target="#collapseAdmin"
+           aria-expanded="false" aria-controls="collapseAdmin">
+            <i class="fas fa-fw fa-clipboard-list"></i>
+            <span>Master</span>
+        </a>
+        <div id="collapseAdmin" class="collapse" aria-labelledby="headingAdmin" data-bs-parent="#accordionSidebar">
+            <div class="bg-white py-2 collapse-inner rounded">
+                <a class="collapse-item" href="#">Analysis Master</a>
+                <a class="collapse-item" href="#">AccountType Master</a>
+                <a class="collapse-item" href="#">PL Master</a>
+                <a class="collapse-item" href="#">BS Master</a>
+            </div>
+        </div>
+    </li>
+
+    <li class="nav-item">
+        <a class="nav-link collapsed" href="#" data-bs-toggle="collapse" data-bs-target="#collapseAdminTransactions"
+           aria-expanded="false" aria-controls="collapseAdminTransactions">
+            <i class="fas fa-fw fa-dollar-sign"></i>
+            <span>Transactions</span>
+        </a>
+        <div id="collapseAdminTransactions" class="collapse" aria-labelledby="headingTransactions" data-bs-parent="#accordionSidebar">
+            <div class="bg-white py-2 collapse-inner rounded">
+                <a class="collapse-item" asp-controller="Product" asp-action="ProductList">Add Product</a>
+                <a class="collapse-item" asp-controller="BankReceipt" asp-action="BankReceiptInit">Bank Receipt</a>
+                <a class="collapse-item" asp-controller="Product" asp-action="ProductList">Bank Payment</a>
+                <a class="collapse-item" asp-controller="Product" asp-action="ProductList">Cash Receipt</a>
+                <a class="collapse-item" asp-controller="Product" asp-action="ProductList">Cash Payment</a>
+            </div>
+        </div>
+    </li>
+
+    <li class="nav-item">
+        <a class="nav-link collapsed" href="#" data-bs-toggle="collapse" data-bs-target="#collapseAdminUtility"
+           aria-expanded="false" aria-controls="collapseAdminUtility">
+            <i class="fas fa-fw fa-wrench"></i>
+            <span>Utility</span>
+        </a>
+        <div id="collapseAdminUtility" class="collapse" aria-labelledby="headingUtilities" data-bs-parent="#accordionSidebar">
+            <div class="bg-white py-2 collapse-inner rounded">
+                <a class="collapse-item" asp-controller="Product" asp-action="ProductList">Year End Procedure</a>
+                <a class="collapse-item" href="#">Borders</a>
+                <a class="collapse-item" href="#">Animations</a>
+                <a class="collapse-item" href="#">Other</a>
+            </div>
+        </div>
+    </li>
+
+    <li class="nav-item">
+        <a class="nav-link collapsed" href="#" data-bs-toggle="collapse" data-bs-target="#collapseAdminReport"
+           aria-expanded="false" aria-controls="collapseAdminReport">
+            <i class="fas fa-fw fa-chart-bar"></i>
+            <span>Report</span>
+        </a>
+        <div id="collapseAdminReport" class="collapse" aria-labelledby="headingReport" data-bs-parent="#accordionSidebar">
+            <div class="bg-white py-2 collapse-inner rounded">
+                <a class="collapse-item" href="#">Add</a>
+                <a class="collapse-item" href="#">Borders</a>
+                <a class="collapse-item" href="#">Animations</a>
+                <a class="collapse-item" href="#">Other</a>
+            </div>
+        </div>
+    </li>
+
+    <!-- Divider -->
+    <hr class="sidebar-divider">
+
+    <!-- Accounts Section -->
+    <div class="sidebar-heading">Accounts</div>
+
+    <li class="nav-item">
+        <a class="nav-link collapsed" href="#" data-bs-toggle="collapse" data-bs-target="#collapseAccountsMaster"
+           aria-expanded="false" aria-controls="collapseAccountsMaster">
+            <i class="fas fa-fw fa-clipboard-list"></i>
+            <span>Master</span>
+        </a>
+        <div id="collapseAccountsMaster" class="collapse" aria-labelledby="headingAccountsMaster" data-bs-parent="#accordionSidebar">
+            <div class="bg-white py-2 collapse-inner rounded">
+                <a class="collapse-item" href="#">Analysis Master</a>
+                <a class="collapse-item" href="#">Accounttype Master</a>
+                <a class="collapse-item" href="#">PL Master</a>
+                <a class="collapse-item" href="#">BS Master</a>
+            </div>
+        </div>
+    </li>
+
+    <li class="nav-item">
+        <a class="nav-link collapsed" href="#" data-bs-toggle="collapse" data-bs-target="#collapseAccountsTransactions"
+           aria-expanded="false" aria-controls="collapseAccountsTransactions">
+            <i class="fas fa-fw fa-dollar-sign"></i>
+            <span>Transactions</span>
+        </a>
+        <div id="collapseAccountsTransactions" class="collapse" aria-labelledby="headingAccountsTransactions" data-bs-parent="#accordionSidebar">
+            <div class="bg-white py-2 collapse-inner rounded">
+                <a class="collapse-item" asp-controller="Product" asp-action="ProductList">Add Product</a>
+                <a class="collapse-item" asp-controller="BankReceipt" asp-action="BankReceiptInit">Bank Receipt</a>
+                <a class="collapse-item" asp-controller="Product" asp-action="ProductList">Bank Payment</a>
+                <a class="collapse-item" asp-controller="Product" asp-action="ProductList">Cash Receipt</a>
+                <a class="collapse-item" asp-controller="Product" asp-action="ProductList">Cash Payment</a>
+            </div>
+        </div>
+    </li>
+
+    <li class="nav-item">
+        <a class="nav-link collapsed" href="#" data-bs-toggle="collapse" data-bs-target="#collapseAccountsUtility"
+           aria-expanded="false" aria-controls="collapseAccountsUtility">
+            <i class="fas fa-fw fa-wrench"></i>
+            <span>Utility</span>
+        </a>
+        <div id="collapseAccountsUtility" class="collapse" aria-labelledby="headingAccountsUtility" data-bs-parent="#accordionSidebar">
+            <div class="bg-white py-2 collapse-inner rounded">
+                <a class="collapse-item" asp-controller="Product" asp-action="ProductList">Year End Procedure</a>
+                <a class="collapse-item" href="#">Borders</a>
+                <a class="collapse-item" href="#">Animations</a>
+                <a class="collapse-item" href="#">Other</a>
+            </div>
+        </div>
+    </li>
+
+    <li class="nav-item">
+        <a class="nav-link collapsed" href="#" data-bs-toggle="collapse" data-bs-target="#collapseAccountsReport"
+           aria-expanded="false" aria-controls="collapseAccountsReport">
+            <i class="fas fa-fw fa-chart-bar"></i>
+            <span>Report</span>
+        </a>
+        <div id="collapseAccountsReport" class="collapse" aria-labelledby="headingAccountsReport" data-bs-parent="#accordionSidebar">
+            <div class="bg-white py-2 collapse-inner rounded">
+                <a class="collapse-item" href="#">Add</a>
+                <a class="collapse-item" href="#">Borders</a>
+                <a class="collapse-item" href="#">Animations</a>
+                <a class="collapse-item" href="#">Other</a>
+            </div>
+        </div>
+    </li>
+
+    <!-- Divider -->
+    <hr class="sidebar-divider">
+
+    <!-- Inventory Section -->
+    <div class="sidebar-heading">Inventory</div>
+
+    <li class="nav-item">
+        <a class="nav-link collapsed" href="#" data-bs-toggle="collapse" data-bs-target="#collapseInventoryMaster"
+           aria-expanded="false" aria-controls="collapseInventoryMaster">
+            <i class="fas fa-fw fa-folder"></i>
+            <span>Master</span>
+        </a>
+        <div id="collapseInventoryMaster" class="collapse" aria-labelledby="headingInventoryMaster" data-bs-parent="#accordionSidebar">
+            <div class="bg-white py-2 collapse-inner rounded">
+                <a class="collapse-item" href="#">Product</a>
+                <a class="collapse-item" href="#">Category</a>
+                <a class="collapse-item" href="#">Customer Master</a>
+                <a class="collapse-item" href="#">Unit Master</a>
+                <a class="collapse-item" href="#">Supplier</a>
+                <a class="collapse-item" href="#">Project Master</a>
+            </div>
+        </div>
+    </li>
+
+    <li class="nav-item">
+        <a class="nav-link" href="#">
+            <i class="fas fa-fw fa-chart-area"></i>
+            <span>Charts</span>
+        </a>
+    </li>
+
+    <li class="nav-item">
+        <a class="nav-link" href="#">
+            <i class="fas fa-fw fa-table"></i>
+            <span>Tables</span>
+        </a>
+    </li>
+
+    <!-- Divider -->
+    <hr class="sidebar-divider d-none d-md-block">
+
+    <!-- Sidebar Toggler (Sidebar) -->
+    <div class="text-center d-none d-md-inline">
+        <button class="rounded-circle border-0" id="sidebarToggle">
+            <i class="fas fa-angle-left"></i>
+        </button>
+    </div>
+
+</ul>
+<!-- End of Sidebar -->
+

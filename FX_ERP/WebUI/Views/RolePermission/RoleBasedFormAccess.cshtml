@@ -1,0 +1,270 @@
+﻿@*
+    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+*@
+@{
+}
+<style type="text/css">
+
+    /* Master checkbox group */
+    /* .form-check-inline {
+        margin-right: 20px;
+        margin-bottom: 15px;
+    } */
+
+    /* Make checkboxes larger and cleaner */
+    .form-check-input {
+        width: 18px;
+        height: 18px;
+        cursor: pointer;
+    }
+
+    /* Table styling */
+  
+
+        
+          
+       
+
+        /* Checkbox alignment inside table */
+        #rightsTable input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+    /* Improve spacing between header checkboxes and table */
+   /*  .master-checkbox-container {
+        padding: 10px 0 15px 0;
+        border-bottom: 1px solid #e5e5e5;
+        margin-bottom: 15px;
+    } */
+    .TableHeader
+    {
+        font-size:20px;
+        color: #0a0aff !important;
+        font-weight:bolder;
+
+    }
+</style>
+<div class="container-fluid mt-4">
+    <div class="card">
+
+        <div class="card-header bg-primary text-white">
+            <div class="d-flex justify-content-between align-items-center">
+                <h5 class="m-0"><i class="fas fa-list"></i> Role Type Permissions</h5>
+            </div>
+        </div>
+
+        <div class="card-body">
+
+<h4>Role: @ViewBag.RoleName</h4>
+
+<input type="hidden" id="roleId" value="@ViewBag.RoleId" />
+@* <input type="text" id="roleName" value="@ViewBag.RoleName" class="form-control mb-2" readonly /> *@
+
+
+<div class="form-check form-check-inline">
+    <input type="checkbox" id="selectAllAccess">
+    <label class="form-check-label" for="selectAllAccess">Select All Form Access</label>
+</div>
+
+<div class="form-check form-check-inline">
+    <input type="checkbox" class="form-check-input" id="selectAllPermissions">
+    <label class="form-check-label" for="selectAllPermissions">Select All Permissions</label>
+</div>
+
+           
+<table class="table table-striped table-bordered common-grid" id="rightsTable">
+    <thead>
+        <tr>
+            <th style="display:none;">Module</th>
+            <th>Form</th>
+             <th>All</th>
+            <th>Access</th>            
+            <th>Add</th>
+            <th>Edit</th>
+            <th>Delete</th>
+            <th>Authorise</th>
+            <th>Print</th>
+            <th>Post</th>
+        </tr>
+    </thead>
+    <tbody>
+        <!-- Data loads here -->
+    </tbody>
+</table>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="btnSaveNewRole">Save</button>
+            </div>
+        </div>
+</div>
+</div>
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+
+            const roleId = $('#roleId').val();
+            alert(roleId);
+            $.ajax({
+                url: '/RolePermission/GetUserRights',
+                type: 'GET',
+                data: {
+                    roleId: roleId,
+                    compCode: 1
+                },
+                success: function (res) {
+                    renderRightsGrid(res);
+                }
+            });
+        });
+
+        function renderRightsGrid(data) {
+
+            const tbody = $('#rightsTable tbody');
+            tbody.empty();
+            
+            let currentModuleId = null;
+
+            data.forEach(r => {
+                // Check if value is boolean directly, or string 'True'/'1'
+                const isChecked = (val) => val === true || val === 'True' || val === 'true' || val === 1 || val === '1';
+
+                // Insert Module Header if Module changes
+                if (r.uM_ID !== currentModuleId) {
+                    currentModuleId = r.uM_ID;
+                    tbody.append(`
+                        <tr class="table-primary">
+                                    <td colspan="10" style="text-align: left !important;"  class="font-weight-bold font-size=13 text-uppercase pl-3">
+                                                                <i class="fas fa-folder mr-2"></i><span class="TableHeader"> ${r.uM_SHORT_DESC || 'Unknown Module'}</span>
+                            </td>
+                        </tr>
+                    `);
+                }
+
+                tbody.append(`
+                    <tr>
+                                <td  style="display:none;">${r.uM_SHORT_DESC || ''}</td>
+                        <td>${r.mF_NAME}</td>
+                                <td class="text-center"><input type="checkbox" class="chk-permission1" ${isChecked(r.tR_ALLOW_ALL) ? 'checked' : ''}></td>
+                                <td class="text-center"><input type="checkbox" class="chk-permission" ${isChecked(r.tR_ACCESS) ? 'checked' : ''}></td>
+                                <td class="text-center"><input type="checkbox" class="chk-permission" ${isChecked(r.tR_ALLOW_ADD) ? 'checked' : ''}></td>
+                                <td class="text-center"><input type="checkbox" class="chk-permission" ${isChecked(r.tR_ALLOW_EDIT) ? 'checked' : ''}></td>
+                                <td class="text-center"><input type="checkbox" class="chk-permission" ${isChecked(r.tR_ALLOW_DELETE) ? 'checked' : ''}></td>
+                                <td class="text-center"><input type="checkbox" class="chk-permission" ${isChecked(r.tR_ALLOW_AUTHORISE) ? 'checked' : ''}></td>
+                                <td class="text-center"><input type="checkbox" class="chk-permission" ${isChecked(r.tR_ALLOW_PRINT) ? 'checked' : ''}></td>
+                                <td class="text-center"><input type="checkbox" class="chk-permission" ${isChecked(r.tR_ALLOW_POST) ? 'checked' : ''}></td>
+
+                        <td style="display:none;" class="moduleId">${r.uM_ID}</td>
+                        <td style="display:none;" class="formId">${r.mF_ID}</td>
+                    </tr>
+                `);
+            });
+        }
+
+
+                // Select All Form Access (only Access column)
+        $('#selectAllAccess').on('change', function() {
+            const checked = $(this).is(':checked');
+            $('#rightsTable tbody tr').each(function() {
+                $(this).find('td:nth-child(3) input[type=checkbox]').prop('checked', checked);
+            });
+        });
+
+        // Select All Permissions (all checkboxes in the grid)
+        $('#selectAllPermissions').on('change', function() {
+            const checked = $(this).is(':checked');
+            $('#rightsTable tbody tr').each(function() {
+                $(this).find('input[type=checkbox]').prop('checked', checked);
+            });
+        })
+                //.chk-permission1
+                        // When ALL checkbox is clicked
+          $('#rightsTable').on('change', '.chk-permission1', function () {
+
+            const isChecked = $(this).is(':checked');
+            const row = $(this).closest('tr');
+
+            // Check / uncheck all permissions in this row
+            row.find('.chk-permission').prop('checked', isChecked);
+        });
+
+        // When any individual checkbox is clicked
+        $('#rightsTable').on('change', '.chk-permission', function () {
+
+            const row = $(this).closest('tr');
+            const allPermissions = row.find('.chk-permission');
+            const checkedPermissions = row.find('.chk-permission:checked');
+
+            // If ALL permissions checked → auto check ALL
+                    row.find('.chk-permission1').prop(
+                'checked',
+                allPermissions.length === checkedPermissions.length
+            );
+        });
+
+
+                        // Optional: update master checkboxes when individual checkboxes change
+        $('#rightsTable').on('change', 'tbody input[type=checkbox]', function() {
+            // Update Select All Access
+            const allAccessChecked = $('#rightsTable tbody tr td:nth-child(3) input[type=checkbox]').length ===
+                                     $('#rightsTable tbody tr td:nth-child(3) input[type=checkbox]:checked').length;
+            $('#selectAllAccess').prop('checked', allAccessChecked);
+
+            // Update Select All Permissions
+            const allChecked = $('#rightsTable tbody tr input[type=checkbox]').length ===
+                               $('#rightsTable tbody tr input[type=checkbox]:checked').length;
+            $('#selectAllPermissions').prop('checked', allChecked);
+        });
+
+
+                $('#btnSaveNewRole').on('click', function () {
+debugger;
+            const roleId = $('#roleId').val();
+            const rights = [];
+                    alert(roleId);
+            $('#rightsTable tbody tr').each(function () {
+
+                const row = $(this);
+                rights.push({
+                    uM_ID: parseInt(row.find('.moduleId').text()),
+                    mF_ID: parseInt(row.find('.formId').text()),
+                    tR_ALLOW_ALL: row.find('td:eq(3) input').is(':checked'),
+                              tR_ACCESS: row.find('td:eq(2) input').is(':checked'),
+                    tR_ALLOW_ADD: row.find('td:eq(4) input').is(':checked'),
+                    tR_ALLOW_EDIT: row.find('td:eq(5) input').is(':checked'),
+                    tR_ALLOW_DELETE: row.find('td:eq(6) input').is(':checked'),
+                    tR_ALLOW_AUTHORISE: row.find('td:eq(7) input').is(':checked'),
+                    tR_ALLOW_PRINT: row.find('td:eq(8) input').is(':checked'),
+                    tR_ALLOW_POST: row.find('td:eq(9) input').is(':checked')
+                });
+            });
+
+            const payload = {
+                roleId: parseInt(roleId),
+                createdBy: 1, // TODO: replace with logged-in user id
+                rights: rights
+            };
+            alert(JSON.stringify(payload));
+            $.ajax({
+                url: '/RolePermission/Save',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(payload),
+                success: function () {
+                    alert('Permissions saved successfully ✅');
+                },
+                    error: function (xhr, status, error) {
+            console.error('AJAX Error:', status, error, xhr.responseText);
+            let message = 'Error while saving permissions ❌ (Status: ' + xhr.status + ')';
+            if (xhr.responseText) {
+                message += '\nDetails: ' + xhr.responseText;
+            }
+            alert(message);
+        }
+            });
+        });
+
+    </script>
+}

@@ -1,0 +1,503 @@
+﻿@inject IConfiguration Configuration
+@{
+    ViewData["Title"] = "User Roles Management";
+}
+@* ... include bootstrap, jquery as before ... *@
+<style type="text/css">
+    #rolesTable th a.sort {
+        color: inherit; /* use table header color */
+        text-decoration: none; /* remove underline */
+        cursor: pointer; /* keep pointer cursor */
+    }
+    .sort-arrow {
+        font-size: 0.8em;
+        margin-left: 5px;
+    }
+
+    /* Stronger selector and !important to beat Bootstrap's striped/hover rules */
+    #rolesTable tbody tr.selected {
+        background-color: red !important; /* light blue */
+    }
+
+        /* Optional: keep text readable if Bootstrap applies dark hover colors */
+        #rolesTable tbody tr.selected td {
+            color: blue;
+        }
+
+</style>
+
+<div class="container-fluid mt-4">
+    <div class="card">
+        <div class="card-header bg-primary text-white">
+            <div class="d-flex justify-content-between align-items-center">
+                <h5 class="m-0"><i class="fas fa-list"></i> User Role</h5>             
+              </div>
+        </div>
+
+        <div class="card-body">
+<div class="container mt-4">
+   
+
+    <div class="mb-3">
+        <button id="btnAddNew" class="btn btn-success">Add New Role</button>
+        <input type="text" id="txtSearch" placeholder="Search Role Name..." class="form-control d-inline ms-3" style="width: 250px;" />
+        <button id="btnSearch" class="btn btn-primary ms-1">Search</button>
+        <button id="btnRefresh" class="btn btn-secondary ms-1">Refresh</button>
+    </div>
+
+    <table class="table table-striped table-bordered table-hover common-grid" id="rolesTable">
+        <thead>
+            <tr>
+                <th style=" display: none;">ID</th>
+                <th class="sortable cursor-pointer" data-column="UR_NAME">
+                    Role Name <span class="sort-arrow"></span>
+                </th>
+                <th class="sortable cursor-pointer" data-column="UR_DESC">
+                    Description <span class="sort-arrow"></span>
+                </th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            <!-- rows inserted by JS -->
+        </tbody>
+    </table>
+
+    <nav>
+        <ul class="pagination" id="pager"></ul>
+    </nav>
+</div>
+<!-- Modal (hidden by default) -->
+<div class="modal" tabindex="-1" id="addRoleModal">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">User Role</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Hidden field to store the role ID (for edit) -->
+                <input type="hidden" id="editRoleId" />
+
+                <div class="mb-3">
+                    <label for="newRoleName" class="form-label">Role Name</label>
+                    <input type="text" class="form-control" id="newRoleName" placeholder="Enter role name" />
+                </div>
+                <div class="mb-3">
+                    <label for="newRoleDesc" class="form-label">Description</label>
+                    <textarea class="form-control" id="newRoleDesc" rows="3" placeholder="Enter description (optional)"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="btnSaveNewRole">Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Custom right-click menu -->
+<ul id="contextMenu" class="dropdown-menu" style="display:none; position:absolute;">
+    <li><a class="dropdown-item" href="#" id="ctxEdit">Edit</a></li>
+                <li><a class="btn btn-info btn-sm view-action" href="#" id="ctxAction">Action</a></li>
+    <li><a class="dropdown-item text-danger" href="#" id="ctxDelete">Delete</a></li>
+              
+</ul>
+</div>
+    </div>
+</div>
+@section Scripts {
+<script>
+     const apiBase = '@ViewBag.ApiBaseUrl';
+    console.log("apiBase:", apiBase);
+
+  
+   
+    let currentPage = 1;
+    let pageSize = 5;
+        let currentSortColumn = 'UR_ID';
+    let currentSortDirection = 'desc';
+
+     function loadRoles(page) {
+       
+        const search = $('#txtSearch').val();
+        $.get(`${apiBase}/UserRoles/paged`, {  // ensure correct path with /api
+            pageNumber: page,
+            pageSize: pageSize,
+            search: search,
+            sortColumn: currentSortColumn,
+            sortDirection: currentSortDirection
+        })
+        .done(function(result) {
+            console.log("AJAX success:", result);
+            renderTable(result.data);
+            renderPager(page, result.totalCount);
+        })
+        .fail(function(xhr, status, error) {
+            console.error("Error fetching roles:", status, error, xhr.status, xhr.responseText);
+            alert(`Error fetching roles: ${xhr.status} – ${xhr.responseText}`);
+        });
+    }
+        function renderTable(data) {
+          const tbody = $('#rolesTable tbody');
+          tbody.empty();
+          if (!data || data.length === 0) {
+            tbody.append('<tr><td colspan="3" class="text-center">No roles found</td></tr>');
+            return;
+          }
+                        data.forEach(r => {
+                tbody.append(`
+          <tr data-id="${r.uS_RoleId}">
+            <td style="display: none;">${r.uS_RoleId}</td>
+            <td class="roleName" style="width:250px;">${r.roleName}</td>
+            <td class="roleDesc" style="width:350px;">${r.description || ''}</td>
+            <td style="width:150px;">
+                      <button class="btn btn-sm btn-primary btn-edit" title="Edit">  <i class="fas fa-edit"></i></button>
+                       <button          class="btn btn-info btn-sm view-action"          title="Action"
+          data-roleid="${r.uS_RoleId}"
+          data-rolename="${r.roleName}">
+          <i class="fas fa-user-tag"></i>
+        </button>
+
+
+                      <button class="btn btn-sm btn-danger btn-delete" title="Delete">  <i class="fas fa-trash"></i></button>
+
+            </td>
+          </tr>
+        `);
+
+        });
+
+        }
+
+    function renderPager(page, totalCount) {
+        const totalPages = Math.ceil(totalCount / pageSize);
+        const pager = $('#pager');
+        pager.empty();
+
+        if (totalPages <= 1) return;
+
+        for (let p = 1; p <= totalPages; p++) {
+            const active = p === page ? 'active' : '';
+            pager.append(`<li class="page-item ${active}"><a class="page-link" href="#" data-page="${p}">${p}</a></li>`);
+        }
+    }
+           
+
+
+
+             
+    $(document).ready(function() {
+        loadRoles(1);
+
+        $('#btnSearch').click(function() {
+            loadRoles(1);
+        });
+
+        $('#btnRefresh').click(function() {
+            $('#txtSearch').val('');
+            loadRoles(1);
+        });
+
+        $('#pager').on('click', 'a', function(e) {
+            e.preventDefault();
+            const p = parseInt($(this).data('page'));
+            if (!isNaN(p)) {
+                loadRoles(p);
+            }
+        });
+
+                $('#rolesTable').on('click', 'th.sortable', function(e) {
+            e.preventDefault();
+            const col = $(this).data('column');
+
+            if (currentSortColumn === col) {
+                currentSortDirection = currentSortDirection === 'asc' ? 'desc' : 'asc';
+            } else {
+                currentSortColumn = col;
+                currentSortDirection = 'asc';
+            }
+
+            // Clear arrows
+            $('#rolesTable .sort-arrow').text('');
+
+            // Set arrow on clicked header
+            const arrow = currentSortDirection === 'asc' ? '▲' : '▼';
+            $(this).find('.sort-arrow').text(arrow);
+
+            loadRoles(1);
+        });
+
+                // Right-click delete
+               $(document).on('contextmenu', '#rolesTable tbody tr', function(e) {
+            e.preventDefault(); // stop browser menu
+
+            const id = $(this).attr('data-id');
+            $('#contextMenu').data('rowId', id); // store row id in menu
+
+            // position menu at mouse cursor
+            $('#contextMenu')
+                .css({ top: e.pageY + 'px', left: e.pageX + 'px' })
+                .show();
+        });
+                $('#ctxEdit').click(function(e) {
+            e.preventDefault();
+            const id = $('#contextMenu').data('rowId');
+            const $tr = $(`#rolesTable tbody tr[data-id="${id}"]`);
+            const currentName = $tr.find('.roleName').text();
+            const desc = $tr.find('.roleDesc').text();
+
+            // fill modal
+            $('#editRoleId').val(id);
+            $('#newRoleName').val(currentName);
+            $('#newRoleDesc').val(desc);
+            $('#addRoleModal .modal-title').text('Edit Role');
+            $('#addRoleModal').modal('show');
+        });
+
+        $('#ctxDelete').click(function(e) {
+            e.preventDefault();
+            const id = $('#contextMenu').data('rowId');
+            const $tr = $(`#rolesTable tbody tr[data-id="${id}"]`);
+
+            if (!confirm("Delete this role?")) return;
+
+            $.ajax({
+                url: `${apiBase}/UserRoles/${id}`,
+                method: 'DELETE'
+            })
+            .done(() => {
+                $tr.remove();
+
+                     const remainingRows = $('#rolesTable tbody tr').length;
+        if (remainingRows === 1 && currentPage > 1) 
+                         currentPage--;
+                loadRoles(currentPage);
+                alert("Successfully Deleted.");
+            })
+            .fail((xhr, status, error) => {
+                console.error("Delete failed:", xhr.status, status, error, xhr.responseText);
+                alert("Delete failed");
+            });
+        });
+                // Trigger search when pressing Enter in the search box
+        $('#txtSearch').on('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault(); // prevent form submission if inside a form
+                $('#btnSearch').click(); // trigger the same handler as the button
+            }
+        })
+                $(document).on('keydown', function(e) {
+            // Skip if typing in input, textarea, or select
+            if ($(e.target).is('input, textarea, select')) return;
+
+            if (e.ctrlKey && e.key.toLowerCase() === 'n') {
+                e.preventDefault();
+                $('#btnAddNew').click();
+            }
+        });
+                // When user presses Ctrl+N, open the popup
+        $(document).on('keydown', function(e) {
+            if (e.ctrlKey && e.key.toLowerCase() === 'p') {
+                e.preventDefault(); // prevent browser default (like new window)
+                $('#btnAddNew').click(); // trigger the same handler as the button
+            }
+        });
+
+                $(document).on('keydown', function(e) {
+          const $rows = $('#rolesTable tbody tr');
+          if ($rows.length === 0) return;
+
+          let $selected = $rows.filter('.selected');
+          let index = $rows.index($selected);
+
+          if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            // move down
+            if (index < $rows.length - 1) {
+              $selected.removeClass('selected');
+              $rows.eq(index + 1).addClass('selected');
+            } else if (index === -1) {
+              // if nothing selected, select first row
+              $rows.eq(0).addClass('selected');
+            }
+          }
+
+          if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            // move up
+            if (index > 0) {
+              $selected.removeClass('selected');
+              $rows.eq(index - 1).addClass('selected');
+            } else if (index === -1) {
+              // if nothing selected, select last row
+              $rows.eq($rows.length - 1).addClass('selected');
+            }
+          }
+        });
+
+        //Mouse click selected color change
+                      // Mouse click selection
+        $(document).on('click', '#rolesTable tbody', function(e) {
+            
+          const $target = $(e.target);
+
+          // Ignore clicks on buttons/links inside the row (so they can work normally)
+          if ($target.closest('button, a').length) return;
+
+          const $tr = $target.closest('tr');
+          if ($tr.length === 0) return;
+
+              $('#rolesTable tbody tr').removeClass('selected');
+              $tr.addClass('selected');
+        });
+
+                $(document).on('keydown', function(e) {
+            const $tr = $('#rolesTable tbody tr.selected');
+            if ($tr.length === 0) return; // no row selected
+
+            const id = $tr.attr('data-id');
+
+            // Edit shortcut: press "E"
+               if (e.ctrlKey && e.key.toLowerCase() === 'e') {
+                const currentName = $tr.find('.roleName').text();
+                const desc = $tr.find('.roleDesc').text();
+
+                $('#editRoleId').val(id);
+                $('#newRoleName').val(currentName);
+                $('#newRoleDesc').val(desc);
+                $('#addRoleModal .modal-title').text('Edit Role');
+                $('#addRoleModal').modal('show');
+                     $('#newRoleName').trigger('focus');
+            }
+
+            // Delete shortcut: press "Delete" key or "D"
+                if (e.ctrlKey && e.key.toLowerCase() === 'd') {
+                         e.preventDefault(); // avoid browser default Ctrl+D (bookmark)
+                if (!confirm("Delete this role?")) return;
+                $.ajax({
+                    url: `${apiBase}/UserRoles/${id}`,
+                    method: 'DELETE'
+                })
+                .done(() => {
+                    $tr.remove();
+                         const remainingRows = $('#rolesTable tbody tr').length;
+        if (remainingRows === 1 && currentPage > 1) {
+            currentPage--;
+        }
+        loadRoles(currentPage);
+
+                    alert("Successfully deleted.");
+                })
+                .fail((xhr, status, error) => {
+                    console.error("Delete failed:", xhr.status, status, error, xhr.responseText);
+                    alert("Delete failed");
+                });
+            }
+        });
+
+                $(document).on('click', '#rolesTable tbody tr', function() {
+                    alert("row click");
+            $('#rolesTable tbody tr').removeClass('selected');
+            $(this).addClass('selected');
+        });
+        // hide menu when clicking elsewhere
+        $(document).click(function() {
+            $('#contextMenu').hide();
+        });
+
+
+                $('#btnAddNew').click(function() {
+                             $('#editRoleId').val('');
+          // Clear previous inputs
+          $('#newRoleName').val('');
+          $('#newRoleDesc').val('');
+          // Show the modal
+          $('#addRoleModal').modal('show');
+               $('#newRoleName').trigger('focus');
+        });
+                     $('#btnSaveNewRole').click(function() {
+                                 const id = $('#editRoleId').val();
+          //const id = $('#addRoleModal').data('edit-id');  // may be undefined or a role id
+          const name = $('#newRoleName').val()?.trim();
+          const description = $('#newRoleDesc').val()?.trim();
+            
+          if (!name) {
+            alert('Role Name is required');
+            return;
+          }
+
+          const method = id ? 'PUT' : 'POST';
+          const url = id ? `${apiBase}/UserRoles/${id}` : `${apiBase}/UserRoles`;
+                  
+
+
+                               // Build payload — include ID for update
+        const payload = id
+            ? { uS_RoleId: parseInt(id), roleName: name, description: description }
+            : { roleName: name, description: description };
+
+          $.ajax({
+            url: url,
+            method: method,
+            contentType: 'application/json',
+           data: JSON.stringify(payload) })
+         
+          .done((newRole) => {
+            $('#addRoleModal').modal('hide');
+            $('#addRoleModal').removeData('edit-id');  // clear for next use
+            loadRoles(currentPage);  // reload grid
+          })
+          .fail((xhr, status, error) => {
+            console.error("Save failed:", xhr.status, status, error, xhr.responseText);
+            alert("Save failed — check console for details.");
+          });
+        });
+
+
+                $(document).on('click', '.view-action', function () {
+
+            const roleId = $(this).data('roleid');
+            const roleName = $(this).data('rolename');
+
+            // Redirect to another page
+                    window.location.href = `/RolePermission/RoleBasedFormAccess?roleId=${roleId}&roleName=${encodeURIComponent(roleName)}`;
+        });
+
+
+                 $(document).on('click', '.btn-edit', function() { 
+                       
+              const $tr = $(this).closest('tr');
+                  const id = $tr.attr('data-id');//$tr.data('id');
+              const currentName = $tr.find('.roleName').text();
+              const desc = $tr.find('.roleDesc').text() || '';                    
+                      
+                       $('#editRoleId').val(id);
+             $('#newRoleName').val(currentName);
+        $('#newRoleDesc').val(desc);
+        $('#addRoleModal').data('edit-id', id);         // mark edit mode
+        $('#addRoleModal .modal-title').text('Edit Role');
+        $('#addRoleModal').modal('show');
+             $('#newRoleName').trigger('focus');
+            });
+
+                        $(document).on('click', '.btn-delete', function() {
+              const $tr = $(this).closest('tr');
+              const id = $tr.data('id');
+              if (!confirm("Are you sure to delete this role?")) return;
+              $.ajax({
+                url: `${apiBase}/UserRoles/${id}`,
+                method: 'DELETE'
+              })
+              .done(() => {
+                $tr.remove();
+                alert("Deleted");
+              })
+              .fail((xhr, status, error) => {
+                console.error("Delete failed:", xhr.status, status, error);
+                alert("Delete failed");
+              });
+            });
+    });
+</script>
+}

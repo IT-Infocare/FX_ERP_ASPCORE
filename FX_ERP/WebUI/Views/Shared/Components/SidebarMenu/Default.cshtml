@@ -1,0 +1,168 @@
+@model List<SimpleBankReceiptApp.Domain.ViewModels.MenuViewModel>
+
+<!-- Sidebar -->
+<ul class="navbar-nav bg-gradient-primary sidebar sidebar-dark accordion" id="accordionSidebar">
+
+    <!-- Sidebar - Brand -->
+    <a class="sidebar-brand d-flex align-items-center justify-content-center" href="@Url.Action("Index", "Home")">
+        <div class="sidebar-brand-icon rotate-n-15">
+            <i class="fas fa-project-diagram"></i>
+        </div>
+        <div class="sidebar-brand-text mx-3">ERP</div>
+    </a>
+
+    <hr class="sidebar-divider my-0" />
+
+    @foreach (var menu in Model)
+    {
+        @if (menu.IsHeading)
+        {
+            <!-- Section Heading -->
+            <div class="sidebar-heading">@menu.MenuName</div>
+            
+            <!-- Render children of heading -->
+            @if (menu.HasSubMenus)
+            {
+                @foreach (var childMenu in menu.SubMenus)
+                {
+                    @if (childMenu.HasSubMenus)
+                    {
+                        <!-- Menu with Sub-items -->
+                        <li class="nav-item">
+                            <a class="nav-link collapsed" href="#" data-bs-toggle="collapse" 
+                               data-bs-target="#@childMenu.CollapseId"
+                               aria-expanded="false" aria-controls="@childMenu.CollapseId">
+                                <i class="@childMenu.IconClass"></i>
+                                <span>@childMenu.MenuName</span>
+                            </a>
+                            <div id="@childMenu.CollapseId" class="collapse" aria-labelledby="heading@(childMenu.MenuCode)" 
+                                 data-bs-parent="#accordionSidebar">
+                                <div class="bg-white py-2 collapse-inner rounded">
+                                    @foreach (var subMenu in childMenu.SubMenus)
+                                    {
+                                        <a class="collapse-item" 
+                                           asp-controller="@subMenu.Controller" 
+                                           asp-action="@subMenu.Action">
+                                            @subMenu.MenuName
+                                        </a>
+                                    }
+                                </div>
+                            </div>
+                        </li>
+                    }
+                    else
+                    {
+                        <!-- Single Menu Item under heading -->
+                        <li class="nav-item">
+                            @if (!string.IsNullOrEmpty(childMenu.Url))
+                            {
+                                <a class="nav-link" href="@childMenu.Url">
+                                    <i class="@childMenu.IconClass"></i>
+                                    <span>@childMenu.MenuName</span>
+                                </a>
+                            }
+                            else if (!string.IsNullOrEmpty(childMenu.Controller) && !string.IsNullOrEmpty(childMenu.Action))
+                            {
+                                <a class="nav-link" asp-controller="@childMenu.Controller" asp-action="@childMenu.Action">
+                                    <i class="@childMenu.IconClass"></i>
+                                    <span>@childMenu.MenuName</span>
+                                </a>
+                            }
+                            else
+                            {
+                                <a class="nav-link" href="#">
+                                    <i class="@childMenu.IconClass"></i>
+                                    <span>@childMenu.MenuName</span>
+                                </a>
+                            }
+                        </li>
+                    }
+                }
+            }
+        }
+        else if (menu.IsDivider)
+        {
+            <!-- Divider -->
+            <hr class="sidebar-divider">
+        }
+        else if (menu.HasSubMenus)
+        {
+            <!-- Menu with Sub-items -->
+            <li class="nav-item">
+                <a class="nav-link collapsed" href="#" data-bs-toggle="collapse" 
+                   data-bs-target="#@menu.CollapseId"
+                   aria-expanded="false" aria-controls="@menu.CollapseId">
+                    <i class="@menu.IconClass"></i>
+                    <span>@menu.MenuName</span>
+                </a>
+                <div id="@menu.CollapseId" class="collapse" aria-labelledby="heading@(menu.MenuCode)" 
+                     data-bs-parent="#accordionSidebar">
+                    <div class="bg-white py-2 collapse-inner rounded">
+                        @foreach (var subMenu in menu.SubMenus)
+                        {
+                            @if (subMenu.HasSubMenus)
+                            {
+                                <!-- Nested submenu (if needed) -->
+                                @foreach (var nestedMenu in subMenu.SubMenus)
+                                {
+                                    <a class="collapse-item" 
+                                       asp-controller="@nestedMenu.Controller" 
+                                       asp-action="@nestedMenu.Action">
+                                        @nestedMenu.MenuName
+                                    </a>
+                                }
+                            }
+                            else
+                            {
+                                <a class="collapse-item" 
+                                   asp-controller="@subMenu.Controller" 
+                                   asp-action="@subMenu.Action">
+                                    @subMenu.MenuName
+                                </a>
+                            }
+                        }
+                    </div>
+                </div>
+            </li>
+        }
+        else
+        {
+            <!-- Single Menu Item -->
+            <li class="nav-item">
+                @if (!string.IsNullOrEmpty(menu.Url))
+                {
+                    <a class="nav-link" href="@menu.Url">
+                        <i class="@menu.IconClass"></i>
+                        <span>@menu.MenuName</span>
+                    </a>
+                }
+                else if (!string.IsNullOrEmpty(menu.Controller) && !string.IsNullOrEmpty(menu.Action))
+                {
+                    <a class="nav-link" asp-controller="@menu.Controller" asp-action="@menu.Action">
+                        <i class="@menu.IconClass"></i>
+                        <span>@menu.MenuName</span>
+                    </a>
+                }
+                else
+                {
+                    <a class="nav-link" href="#">
+                        <i class="@menu.IconClass"></i>
+                        <span>@menu.MenuName</span>
+                    </a>
+                }
+            </li>
+        }
+    }
+
+    <!-- Divider -->
+    <hr class="sidebar-divider d-none d-md-block">
+
+    <!-- Sidebar Toggler (Sidebar) -->
+    <div class="text-center d-none d-md-inline">
+        <button class="rounded-circle border-0" id="sidebarToggle">
+            <i class="fas fa-angle-left"></i>
+        </button>
+    </div>
+
+</ul>
+<!-- End of Sidebar -->

@@ -1,0 +1,28 @@
+@model SimpleBankReceiptApp.Domain.Models.GridParams
+
+<div class="row mb-3">
+    <div class="col-md-6">
+        <div class="input-group">
+            <input type="text" class="form-control" placeholder="Search..." 
+                   name="SearchTerm" value="@Model.SearchTerm" id="gridSearchTerm"
+                   onkeypress="if(event.keyCode==13) reloadGrid(1);">
+            <button class="btn btn-outline-secondary" type="button" onclick="reloadGrid(1)">
+                <i class="fas fa-search"></i>
+            </button>
+        </div>
+    </div>
+    <div class="col-md-6 text-end">
+        <label class="me-2">Show</label>
+        <select class="form-select d-inline-block w-auto" name="PageSize" id="gridPageSize" onchange="reloadGrid(1)">
+            <option value="5" selected="@(Model.PageSize == 5)">5</option>
+            <option value="10" selected="@(Model.PageSize == 10)">10</option>
+            <option value="25" selected="@(Model.PageSize == 25)">25</option>
+            <option value="50" selected="@(Model.PageSize == 50)">50</option>
+        </select>
+        <label class="ms-2">entries</label>
+    </div>
+</div>
+
+<input type="hidden" id="gridSortColumn" value="@Model.SortColumn" />
+<input type="hidden" id="gridSortDirection" value="@Model.SortDirection" />
+<input type="hidden" id="gridPageNumber" value="@Model.PageNumber" />

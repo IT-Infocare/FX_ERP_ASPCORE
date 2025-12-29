@@ -1,0 +1,27 @@
+@{
+    ViewData["Title"] = "Action Page";
+    var userId = ViewBag.UserId;
+    var roleId = ViewBag.RoleId;
+}
+
+<div class="container-fluid">
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800">Action Page</h1>
+        <a href="javascript:history.back()" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Back
+        </a>
+    </div>
+
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">Details</h6>
+        </div>
+        <div class="card-body">
+            <div class="alert alert-info">
+                <strong>Selected User ID:</strong> @userId <br />
+                <strong>Selected Role ID:</strong> @roleId
+            </div>
+           
+        </div>
+    </div>
+</div>

@@ -1,0 +1,934 @@
+@* @model WebUI.Models.BankReceiptViewModel *@
+
+
+@model SimpleBankReceiptApp.Domain.Accounts.BankReceiptViewModel
+@{
+    ViewData["Title"] = "Create Bank Receipt";
+    
+}
+
+<style type="text/css">
+    #ProfitCentre,
+    #BankCode {
+        background-color: #fff !important;
+        color: #212529;
+        border: 1px solid #ced4da;
+        height: 32px;
+        width: 385px;
+    }
+
+    .top-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 15px;
+        margin-bottom: -14px;
+        align-items: center;
+    }
+
+    .voucher-right {
+        background-color: #e2eafc;
+        border-radius: 6px;
+        padding: 6px 12px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-left: auto;
+    }
+
+        .voucher-right label {
+            font-weight: 600;
+            margin-bottom: 0;
+        }
+
+        .voucher-right .form-control-sm {
+            height: 32px;
+            font-size: 0.875rem;
+        }
+
+    .top-bar .form-select,
+    .voucher-right .form-select {
+        background-color: #fff !important;
+        border: 1px solid #ced4da;
+        color: #212529;
+        height: 32px;
+    }
+
+    .card-custom {
+        box-shadow: 0 0.125rem 0.25rem rgba(0,0,0,0.075);
+        border: 1px solid #e3e6f0;
+    }
+
+    .card-header {
+        background-color: #f8f9fc;
+        border-bottom: 1px solid #e3e6f0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .table-custom {
+        font-size: 0.875rem;
+    }
+
+        .table-custom th {
+            background-color: #f8f9fc;
+            font-weight: 600;
+        }
+
+    .section-divider {
+        height: 1px;
+        background-color: #e3e6f0;
+        margin: 1.5rem 0;
+    }
+</style>
+
+<div class="container-fluid mt-4">
+    <form asp-action="Create" method="post" enctype="multipart/form-data" id="receiptForm">
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+        <input type="hidden" asp-for="Head.Id" id="HeadId" />
+
+        <!-- Main Card -->
+        <div class="card card-custom">
+            <div class="card-header">
+                <div class="d-flex align-items-center">
+                    <i class="fas fa-file-invoice-dollar fa-lg me-2"></i>
+                    <h5 class="m-0 font-weight-bold text-primary">Bank Receipt Entry</h5>
+                </div>
+                <div>
+                    <button type="button" class="btn btn-info btn-sm shadow-sm" id="btnSearchVch">
+                        <i class="fas fa-search fa-sm text-white-50"></i> Search
+                    </button>
+                    <button type="button" class="btn btn-secondary btn-sm shadow-sm ms-2" id="btnClear">
+                        <i class="fas fa-eraser fa-sm text-white-50"></i> Clear
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <!-- Row 1: Profit Centre, Voucher No, Date -->
+                <div class="top-bar">
+                    <div class="mb-3" style="margin-bottom:2rem !important;">
+                        <label class="form-label">Profit Centre</label>
+                        <select id="ProfitCentre" asp-for="Head.PfId" class="form-select form-select-sm" style="min-width:490px;">
+                            <option value="">Select</option>
+                            @if (Model.ProfitCentres != null)
+                            {
+                                foreach (var pc in Model.ProfitCentres)
+                                {
+                                    <option value="@pc.PfId">@pc.PfName</option>
+                                }
+                            }
+                        </select>
+                    </div>
+                    <div class="voucher-right ms-auto d-flex align-items-center gap-2 p-2" style="font-weight:bold">
+                        <div class="d-flex align-items-center gap-1">
+                            <label asp-for="Head.VchNo" class="form-label">Voucher No</label>
+                            <input asp-for="Head.VchNo" class="form-control"  placeholder="Voucher No" />
+                            <span asp-validation-for="Head.VchNo" class="text-danger"></span>
+                        </div>
+                        <div class="d-flex align-items-center gap-1">
+                            <label asp-for="Head.Date" class="form-label">Date</label>
+                            <input asp-for="Head.Date" type="date" class="form-control" asp-format="{0:dd-MM-yyyy}" />
+                            <span asp-validation-for="Head.Date" class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Row 2: Bank Account, Currency -->
+                <div class="row mb-3">
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label asp-for="Head.AcCode" class="form-label">Bank Account</label>
+                            <div class="input-group input-group-sm">
+                                <input asp-for="Head.AcCode" class="form-control" placeholder="Select Bank" />
+                                <button class="btn btn-outline-secondary" type="button" id="btnSearchAccount"><i class="fas fa-search"></i></button>
+                            </div>
+                            <span asp-validation-for="Head.AcCode" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label class="form-label">Bank Name</label>
+                            <select class="form-select form-select-sm" id="BankNameSelect">
+                                <option value="">Select Bank</option>
+                                @if (Model.Accounts != null)
+                                {
+                                    foreach (var ac in Model.Accounts)
+                                    {
+                                        <option value="@ac.ChId">@ac.NameEng</option>
+                                    }
+                                }
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Row 3: Cheque Details -->
+                <div class="row mb-3">
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label asp-for="Head.ChqNo" class="form-label">Cheque No</label>
+                            <input asp-for="Head.ChqNo" class="form-control form-control-sm" />
+                           
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label asp-for="Head.ChqDate" class="form-label">Cheque Date</label>
+                            <input asp-for="Head.ChqDate" type="date" class="form-control form-control-sm" />
+                           
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Row 4: Narration -->
+                <div class="row mb-4">
+                    <div class="col-7">
+                        <div class="form-group">
+                            <label asp-for="Head.Narration" class="form-label">Narration</label>
+                            <textarea asp-for="Head.Narration" class="form-control form-control-sm" rows="2"></textarea>
+                           
+                        </div>
+                    </div>
+                    <div class="col-md-5">
+                        <div class="form-group">
+                            <label asp-for="Head.DraweeBank" class="form-label">Drawee Bank</label>
+                            <input asp-for="Head.DraweeBank" class="form-control form-control-sm" />
+                           
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section-divider"></div>
+
+                <!-- Details Section -->
+                <div class="d-flex justify-content-between align-items-end mb-2">
+                    <div class="d-flex align-items-center gap-3">
+                        <h6 class="m-0 font-weight-bold text-secondary">Transaction Details</h6>
+                        <button type="button" class="btn btn-primary btn-sm shadow-sm" id="btnAddRow">
+                            <i class="fas fa-plus fa-sm text-white-50"></i> Add Row
+                        </button>
+                    </div>
+                    
+                    <!-- Debit Amount Top Right -->
+                    <div class="form-group mb-0">
+                        <label asp-for="Head.DrAmount" class="form-label mb-1 d-block text-end">Debit Amount</label>
+                        <input asp-for="Head.DrAmount" type="number" step="0.01" class="form-control form-control-sm text-end" style="width: 150px;"  />
+                    </div>
+                </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-custom table-bordered" id="detailsTable">
+                            <thead>
+                                <tr>
+                                    <th style="width: 15%;">A/C Code</th>
+                                    <th style="width: 25%;">A/C Name</th>
+                                    <th style="width: 30%;">Narration</th>
+                                    <th style="width: 15%;">Credit</th>
+                                    <th style="width: 20%;">Analysis Code</th>
+                                    <th style="width: 10%;" class="text-center">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (Model.Details != null && Model.Details.Count > 0)
+                                {
+                                    for (int i = 0; i < Model.Details.Count; i++)
+                                    {
+                                    <tr class="detail-row">
+                                        <td >
+                                                <div class="input-group input-group-sm">
+                                                <input name="Details[@i].ChCode" value="@Model.Details[i].ChCode" class="form-control ChCode"  />
+                                                    <button class="btn btn-outline-secondary btnGridAccountSearch" type="button"><i class="fas fa-search"></i></button>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <input class="form-control form-control-sm" readonly />
+                                            </td>
+                                            <td>
+                                            <input name="Details[@i].Narration" value="@Model.Details[i].Narration" class="form-control form-control-sm Narration" />
+                                            </td>
+                                            <td>
+                                            <input name="Details[@i].CrAmount" value="@Model.Details[i].CrAmount" type="number" step="0.01" lass="form-control form-control-sm text-end CrAmount" />
+                                            </td>
+                                        <td>
+                                            <select name="Details[@i].AmId" class="form-select form-select-sm AmId">
+                                                <option value="">Select</option>
+                                                @if (Model.AnalysisCodes != null)
+                                                {
+                                                    foreach (var ac in Model.AnalysisCodes)
+                                                    {
+                                                        if (Model.Details[i].AmId == ac.AmId)
+                                                        {
+                                                            <option value="@ac.AmId" selected>@ac.NameEng</option>
+                                                        }
+                                                        else
+                                                        {
+                                                            <option value="@ac.AmId">@ac.NameEng</option>
+                                                        }
+                                                    }
+                                                }
+                                            </select>
+                                        </td>
+
+
+                                            <td class="text-center">
+                                                <button type="button" class="btn btn-success btn-sm btnAddRowInline rounded-circle" title="Add Row"><i class="fas fa-plus"></i></button>
+                                                @if (i > 0)
+                                                {
+                                                    <button type="button" class="btn btn-danger btn-sm btnDeleteRow rounded-circle" title="Delete Row"><i class="fas fa-trash"></i></button>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                <tr class="detail-row">
+                                        <td>
+                                            <div class="input-group input-group-sm">
+                                                <input name="Details[0].ChCode" class="form-control" />
+                                                <button class="btn btn-outline-secondary btnGridAccountSearch" type="button"><i class="fas fa-search"></i></button>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <input class="form-control form-control-sm" readonly />
+                                        </td>
+                                        <td>
+                                            <input name="Details[0].Narration" class="form-control form-control-sm" />
+                                        </td>
+                                        <td>
+                                            <input name="Details[0].CrAmount" type="number" step="0.01" class="form-control form-control-sm text-end" />
+                                        </td>
+                                        <td>
+                                            <select name="Details[0].AmId" class="form-select form-select-sm">
+                                                <option value="">Select</option>
+                                                @if (Model.AnalysisCodes != null)
+                                                {
+                                                    foreach (var ac in Model.AnalysisCodes)
+                                                    {
+                                                        <option value="@ac.AmId">@ac.NameEng</option>
+                                                    }
+                                                }
+                                            </select>
+                                        </td>
+                                        <td class="text-center">
+                                            <button type="button" class="btn btn-success btn-sm btnAddRowInline rounded-circle" title="Add Row"><i class="fas fa-plus"></i></button>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                           @*  <tfoot>
+                                <tr class="bg-light font-weight-bold">
+                                    <td colspan="3" class="text-end">Total:</td>
+                                    <td><input id="TotalCr" class="form-control form-control-sm text-end bg-transparent border-0 font-weight-bold" readonly value="0.00" /></td>
+                                    <td></td>
+                                </tr>
+                            </tfoot> *@
+                        </table>
+                    </div>
+
+                <!-- Credit Amount Bottom Right -->
+                <div class="d-flex justify-content-end mt-2">
+                    <div class="form-group mb-0">
+                        <label asp-for="Head.CrAmount" class="form-label mb-1 d-block text-end">Credit Amount</label>
+                        <input asp-for="Head.CrAmount" type="number" step="0.01" class="form-control form-control-sm text-end" style="width: 150px;" readonly />
+                    </div>
+                </div>
+
+                <div class="card-footer bg-white d-flex justify-content-end gap-2">
+                    <button type="submit" class="btn btn-primary shadow-sm" id="btnSubmit">
+                        <i class="fas fa-save fa-sm text-white-50"></i> Save Receipt
+                    </button>
+                    <button type="button" class="btn btn-warning shadow-sm" id="btnUpdate" style="display:none;">
+                        <i class="fas fa-edit fa-sm text-white-50"></i> Update
+                    </button>
+                    <button type="button" class="btn btn-success shadow-sm" id="btnConfirm" style="display:none;">
+                        <i class="fas fa-check fa-sm text-white-50"></i> Confirm
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Search Modal -->
+<div class="modal fade" id="searchModal" tabindex="-1" role="dialog" aria-labelledby="searchModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="searchModalLabel">Search Bank Receipts</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <!-- Popup HTML Example -->
+            <div class="modal-body">
+                <input type="text" id="searchTerm" class="form-control mb-2" placeholder="Search..." />
+                <button id="btnDoSearch" class="btn btn-primary mb-3">Search</button>
+
+                <table id="searchResultTable" class="table table-bordered">
+                    <thead>
+                        <tr>
+                            <th>Voucher No</th>
+                            <th>Date</th>
+                            <th>Narration</th>
+                            <th>Select</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+
+                <nav>
+                    <ul id="popupPagination" class="pagination"></ul>
+                </nav>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+@* Include Reusable Account Search Modal *@
+@await Html.PartialAsync("_AccountSearchModal")
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    <script src="~/js/account-search-modal.js" asp-append-version="true"></script>
+    <script>
+        $(document).ready(function () {
+
+              var mainAccountsData = @Html.Raw(Json.Serialize(Model.Accounts ?? new List<SimpleBankReceiptApp.Domain.Models.Account>()));
+            var analysisCodes = @Html.Raw(Json.Serialize(Model.AnalysisCodes ?? new List<SimpleBankReceiptApp.Domain.Models.AnalysisCode>()));
+            var gridAccountsData = [];
+             // Fetch grid accounts data
+            $.get('/BankReceipt/GetGridAccounts', function(data) {
+                gridAccountsData = data;
+                console.log('✅ Grid accounts loaded:', gridAccountsData.length);
+            });
+            // --- Row Management ---
+            function addRow(data) {
+                var rowCount = $("#detailsTable tbody tr").length;
+                var chCode = data ? data.chCode : "";
+                var narration = data ? data.narration : "";
+                var drAmount = data ? data.drAmount : "";
+                var crAmount = data ? data.crAmount : "";
+                
+                var newRow = `<tr>
+                        <td>
+                            <div class="input-group input-group-sm">
+                                <input name="Details[${rowCount}].ChCode" value="${chCode}" class="form-control" />
+                                <button class="btn btn-outline-secondary btnGridAccountSearch" type="button"><i class="fas fa-search"></i></button>
+                            </div>
+                        </td>
+                        <td>
+                             <input class="form-control form-control-sm" readonly />
+                        </td>
+                        <td>
+                            <input name="Details[${rowCount}].Narration" value="${narration}" class="form-control form-control-sm" />
+                        </td>
+                        <td>
+                            <input name="Details[${rowCount}].CrAmount" value="${crAmount}" type="number" step="0.01" class="form-control form-control-sm text-end" />
+                        </td>
+                        <td>
+                            <select name="Details[${rowCount}].AmId" class="form-select form-select-sm">
+                                <option value="">Select</option>
+                                ${analysisCodes.map(ac => `<option value="${ac.amId}" ${data && data.amId == ac.amId ? 'selected' : ''}>${ac.nameEng}</option>`).join('')}
+                            </select>
+                        </td>
+                        <td class="text-center">
+                            <button type="button" class="btn btn-success btn-sm btnAddRowInline rounded-circle" title="Add Row"><i class="fas fa-plus"></i></button>
+                            <button type="button" class="btn btn-danger btn-sm btnDeleteRow rounded-circle" title="Delete Row"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>`;
+                
+                var $row = $(newRow);
+                $("#detailsTable tbody").append($row);
+                reIndexRows();
+            }
+             function reIndexRows() {
+                 $("#detailsTable tbody tr").each(function (index) {
+                     $(this).find("select, input").each(function () {
+                         var name = $(this).attr("name");
+                         if (name) {
+                             var newName = name.replace(/Details\[\d+\]/, "Details[" + index + "]");
+                             $(this).attr("name", newName);
+                         }
+                     });
+
+                     // Update buttons visibility based on index
+                     var actionCell = $(this).find("td:last");
+                     actionCell.empty();
+
+                     actionCell.append('<button type="button" class="btn btn-success btn-sm btnAddRowInline rounded-circle me-1" title="Add Row"><i class="fas fa-plus"></i></button>');
+
+                     if (index > 0 || $("#detailsTable tbody tr").length > 1) {
+                          actionCell.append('<button type="button" class="btn btn-danger btn-sm btnDeleteRow rounded-circle" title="Delete Row"><i class="fas fa-trash"></i></button>');
+                     }
+                 });
+             }
+
+                          // --- Total Calculation Logic ---
+             function calculateTotals() {
+                 var totalCr = 0;
+
+                 $("#detailsTable tbody tr").each(function() {
+                     var cr = parseFloat($(this).find("input[name$='.CrAmount']").val()) || 0;
+                     totalCr += cr;
+                 });
+
+                 // Update Footer Total
+                // $("#TotalCr").val(totalCr.toFixed(2));
+
+                 // Update Main Head Credit Amount
+                 $("#Head_CrAmount").val(totalCr.toFixed(2));
+             }
+
+               // Calculate on input change
+             $("#detailsTable").on("input", "input[name$='.CrAmount']", function() {
+                 calculateTotals();
+             });
+
+              // Header "Add Row" button
+             $("#btnAddRow").click(function () {
+                 addRow();
+             });
+
+             // Inline "Add Row" button
+             $("#detailsTable").on("click", ".btnAddRowInline", function () {
+                 addRow();
+             });
+
+             // Event delegation for delete button
+             $("#detailsTable").on("click", ".btnDeleteRow", function () {
+                 if ($("#detailsTable tbody tr").length > 1) {
+                     $(this).closest("tr").remove();
+                     reIndexRows();
+                      calculateTotals();
+                 }
+             });
+
+              // --- Clear Logic ---
+             $("#btnClear").click(function() {
+                 $("#receiptForm")[0].reset();
+                 $("#HeadId").val("0");
+                 $("#detailsTable tbody").empty();
+                 addRow();
+
+                 $("#btnSubmit").show();
+                 $("#btnUpdate").hide();
+                 $("#btnConfirm").hide();
+             });
+            
+                $(document).on('click', '#popupPagination .page-link', function(e) {
+           e.preventDefault();
+           var targetPage = $(this).data('page');
+             if (!targetPage) return;
+           loadPopupGrid(targetPage);
+        });
+
+         function loadPopupGrid(pageNumber)
+         {
+            var term = $("#searchTerm").val();
+            var pageSize = $("#popupPageSize").val() || 10; // optional dropdown for page size
+
+             $.get("/BankReceipt/SearchHeads",
+                { term: term, pageNumber: pageNumber, pageSize: pageSize },
+                function(result) {
+                    var tbody = $("#searchResultTable tbody");
+                    tbody.empty();
+
+                    if (!result || !result.data || result.data.length === 0) {
+                        tbody.append('<tr><td colspan="4" class="text-center">No records found</td></tr>');
+                        $("#popupPagination").empty();
+                        return;
+                    }
+
+                    $.each(result.data, function(i, item) {
+                          var dateStr = item.THT_DATE ? new Date(item.THT_DATE).toLocaleDateString() : "";
+                        var row = `<tr>
+                             <td>${item.THT_VCHNO_DISPLAY}</td>
+                            <td>${dateStr}</td>
+                            <td>${item.narration || ''}</td>
+                            <td>
+                                <button class="btn btn-sm btn-primary btnSelectReceipt" data-id="${item.id}">
+                                    Select
+                                </button>
+                            </td>
+                        </tr>`;
+                        tbody.append(row);
+                    });
+
+                    // Render pagination
+                    renderPopupPagination(result.pageNumber, result.totalPages);
+                }
+            );
+        }
+
+        // Search button click
+        $("#btnDoSearch").click(function() {
+            loadPopupGrid(1); // always start at page 1
+        });
+
+        // Pagination renderer
+        function renderPopupPagination(currentPage, totalPages) {
+            var pagination = $("#popupPagination");
+            pagination.empty();
+
+            if (totalPages <= 1) return;
+
+            var prevDisabled = currentPage === 1 ? "disabled" : "";
+                pagination.append(`
+          <li class="page-item ${prevDisabled}">
+            <a class="page-link" href="javascript:void(0)" data-page="${currentPage - 1}">Previous</a>
+          </li>
+        `);
+
+                 // page numbers
+        for (var i = 1; i <= totalPages; i++) {
+            if (i === 1 || i === totalPages || (i >= currentPage - 2 && i <= currentPage + 2)) {
+                var active = i === currentPage ? "active" : "";
+                pagination.append(`
+                  <li class="page-item ${active}">
+                    <a class="page-link" href="javascript:void(0)" data-page="${i}">${i}</a>
+                  </li>
+                `);
+            } else if (i === currentPage - 3 || i === currentPage + 3) {
+                pagination.append(`
+                  <li class="page-item disabled"><span class="page-link">...</span></li>
+                `);
+            }
+        }
+
+                // Next
+        var nextDisabled = currentPage === totalPages ? "disabled" : "";
+        pagination.append(`
+          <li class="page-item ${nextDisabled}">
+            <a class="page-link" href="javascript:void(0)" data-page="${currentPage + 1}">Next</a>
+          </li>`);
+          }
+        // Handle Select button
+        $(document).on("click", ".btnSelectReceipt", function () {
+             // e.preventDefault();
+            var receiptId = $(this).data("id");
+            // alert(receiptId);
+             if (!receiptId) return;
+         console.log('Receipt selected:', receiptId);
+            // Example: put the selected ID into a hidden field in your main form
+            $("#selectedReceiptId").val(receiptId);
+
+            // Close popup modal
+            $("#searchPopupModal").modal("hide");
+
+            console.log("Selected receipt ID:", receiptId);
+
+              $.get("/BankReceipt/GetReceipt?id=" + receiptId, function(data) {
+                     //var head = data.head;
+                     //var details = data.details;
+                           const head = data.head;
+        const details = data.details || [];
+                    alert(JSON.stringify(head));
+                     // Populate Head
+                                   $("#Head_VchNo").val(head.THT_VCHNO_DISPLAY);
+         $("#Head_Date").val(head.THT_DATE ? head.THT_DATE.split('T')[0] : '');
+         $("#Head_AcCode").val(head.THT_AC_CODE);
+         $("#Head_DraweeBank").val(head.THT_DRAWEE_BANK);
+         $("#Head_ChqNo").val(head.THT_CHQ_NO);
+         $("#Head_ChqDate").val(head.THT_CHQ_DATE ? head.THT_CHQ_DATE.split('T')[0] : '');
+         $("#Head_DrAmount").val(head.THT_DR_AMOUNT);
+         $("#Head_CrAmount").val(head.THT_CR_AMOUNT);
+         $("#Head_Narration").val(head.THT_NARRATION);
+         $("#HeadId").val(head.id);
+
+         $("#btnUpdate").show();
+                       $("#btnConfirm").show();
+                 // ✅ Correct
+        // $("#ProfitCentre").val(head.PfId).trigger('change');
+
+                     // Populate Details
+                     $("#detailsTable tbody").empty();
+                             details.forEach(function(d) {
+             addRow({
+                     chCode: d.tdT_CH_CODE,
+         narration: d.tdT_NARRATION,
+         drAmount: d.tdT_DR_AMOUNT,
+         crAmount: d.tdT_CR_AMOUNT,
+         amId: d.tdT_AM_ID
+             });
+         });
+                     // details.forEach(function(d) {
+                     //     addRow(d);
+                     // });
+                     if(details.length === 0) addRow();
+
+                     // Update UI State
+                     $("#btnSVubmit").hide();
+                     $("#btnUpdate").show();
+                     $("#btnConfirm").show();
+                     $("#searchModal").modal("hide");
+                 });
+        });
+
+            // --- Search Logic ---
+            $("#btnSearchVch").click(function() {
+                $("#searchModal").modal("show");
+            });
+
+            $("#btnDoSearchold").click(function() {
+                var term = $("#searchTerm").val();
+                $.get("/BankReceipt/SearchHeads?term=" + term, function(data) {
+                    var tbody = $("#searchResultTable tbody");
+                    tbody.empty();
+
+                    if (!data || data.length === 0) {
+            tbody.append('<tr><td colspan="4" class="text-center">No records found</td></tr>');
+            return;
+        }
+
+                    data.forEach(function(item) {
+                              var dateObj = item.THT_DATE ? new Date(item.THT_DATE) : null;
+        var dateStr = dateObj ? dateObj.toLocaleDateString() : '';
+
+                        
+                        var row = `<tr>
+                            <td>${item.THT_VCHNO_DISPLAY}</td>
+                            <td>${dateStr}</td>
+                            <td>${item.THT_NARRATION  || ''}</td>
+                            <td><button class="btn btn-sm btn-primary btnSelectReceipt" data-id="${item.id}">Select</button></td>
+                        </tr>`;
+                        tbody.append(row);
+                    });
+                });
+            });
+
+            $(document).on("click", ".btnSelectReceipt1", function() {
+                var id = $(this).data("id");
+                 $.get("/BankReceipt/GetReceipt?id=" + id, function(data) {
+                    var head = data.head;
+                    var details = data.details;
+                   alert(JSON.stringify(head));
+                    // Populate Head
+                                  $("#Head_VchNo").val(head.THT_VCHNO_DISPLAY);
+        $("#Head_Date").val(head.THT_DATE ? head.THT_DATE.split('T')[0] : '');
+        $("#Head_AcCode").val(head.THT_AC_CODE);
+        $("#Head_DraweeBank").val(head.THT_DRAWEE_BANK);
+        $("#Head_ChqNo").val(head.THT_CHQ_NO);
+        $("#Head_ChqDate").val(head.THT_CHQ_DATE ? head.THT_CHQ_DATE.split('T')[0] : '');
+        $("#Head_DrAmount").val(head.THT_DR_AMOUNT);
+        $("#Head_CrAmount").val(head.THT_CR_AMOUNT);
+        $("#Head_Narration").val(head.THT_NARRATION);
+        $("#HeadId").val(head.id);
+
+        $("#btnUpdate").show();
+                      $("#btnConfirm").show();
+                // ✅ Correct
+       // $("#ProfitCentre").val(head.PfId).trigger('change');
+
+                    // Populate Details
+                    $("#detailsTable tbody").empty();
+                            details.forEach(function(d) {
+            addRow({
+                    chCode: d.tdT_CH_CODE,
+        narration: d.tdT_NARRATION,
+        drAmount: d.tdT_DR_AMOUNT,
+        crAmount: d.tdT_CR_AMOUNT,
+        amId: d.tdT_AM_ID
+            });
+        });
+                    // details.forEach(function(d) {
+                    //     addRow(d);
+                    // });
+                    if(details.length === 0) addRow();
+
+                    // Update UI State
+                    $("#btnSVubmit").hide();
+                    $("#btnUpdate").show();
+                    $("#btnConfirm").show();
+                    $("#searchModal").modal("hide");
+                });
+            });
+
+            // --- Update Logic ---
+            $("#btnUpdate").click(function(e) {
+                     e.preventDefault(); // prevent default form submission
+                         var headId = $("#HeadId").val(); // match the actual input id
+        alert(headId); // will now show the correct value
+                
+             var headId = $("#HeadId").val(); // match the actual input id
+        alert(headId); // will now show the correct value
+
+        var model = {
+               Head: {
+            Id: $("#HeadId").val(),
+            PfId: $("#Head_THT_PF_ID").val(),
+             VchNo: $("#Head_VchNo").val(),
+             Date: $("#Head_Date").val(),
+             AcCode: $("#Head_AcCode").val(),
+             ChqNo: $("#Head_ChqNo").val(),
+             ChqDate: $("#Head_ChqDate").val(),
+
+             DrAmount: parseFloat($("#Head_DrAmount").val() || 0),
+             CrAmount: parseFloat($("#Head_CrAmount").val() || 0),
+
+             Narration: $("#Head_Narration").val(),
+             DraweeBank: $("#Head_DraweeBank").val(),
+            DocPath: $("#DocPath").val()
+        },
+
+            Details: []
+        };
+
+        // Collect all detail rows
+        $("#detailsTable tbody tr.detail-row").each(function() {
+            model.Details.push({
+                ChCode: $(this).find(".ChCode").val(),
+                AmId: $(this).find(".AmId").val(),
+                Narration: $(this).find(".Narration").val(),
+                DrAmount: parseFloat($(this).find(".DrAmount").val() || 0),
+                CrAmount: parseFloat($(this).find(".CrAmount").val() || 0)
+            });
+        });
+         alert(JSON.stringify(model));
+                //var formData = new FormData($("#receiptForm")[0]);
+                 $.ajax({
+            url: '/BankReceipt/Update',
+            type: 'POST',
+            data: JSON.stringify(model),
+            contentType: 'application/json',
+            success: function(response) {
+                if(response.success) {
+                    alert("Updated successfully!");
+                } else {
+                    alert("Update failed.");
+                }
+            },
+            error: function() {
+                alert("Error updating.");
+            }
+        });
+            });
+
+            // --- Confirm Logic ---
+            $("#btnConfirm").click(function() {
+                var id = $("#HeadId").val();
+                if(!id) return;
+                $.post("/BankReceipt/Confirm?id=" + id, function(response) {
+                    if(response.success) {
+                        alert("Confirmed successfully!");
+                    } else {
+                        alert("Confirm failed.");
+                    }
+                });
+            });
+
+            
+            // --- Account Search Logic (Using Reusable Module) ---
+          
+           
+            
+            // Initialize with main data by default
+            AccountSearchModal.init(mainAccountsData, {
+                targetCodeInput: '#Head_AcCode',
+                targetNameSelect: '#BankNameSelect'
+            });
+
+            // Main Search Button - Re-init to ensure correct data/options
+            $("#btnSearchAccount").off('click').click(function () {
+                AccountSearchModal.init(mainAccountsData, {
+                    targetCodeInput: '#Head_AcCode',
+                    targetNameSelect: '#BankNameSelect',
+                    onSelect: null
+                });
+                AccountSearchModal.open('#Head_AcCode', '#BankNameSelect');
+            });
+
+            // Grid Search Buttons
+            $(document).on('click', '.btnGridAccountSearch', function() {
+                var $btn = $(this);
+                var $codeInput = $btn.siblings('input');
+                var $nameInput = $btn.closest('td').next().find('input');
+
+                console.log('🔍 Grid search clicked');
+
+                AccountSearchModal.init(gridAccountsData, {
+                    targetCodeInput: null, // Handle manually via onSelect
+                    targetNameSelect: null,
+                    onSelect: function(ac) {
+                        console.log('✅ Grid account selected:', ac);
+                        $codeInput.val(ac.code);
+                        $nameInput.val(ac.name);
+                    }
+                });
+                AccountSearchModal.open();
+            });
+
+            // Function to setup synchronization handlers
+            function setupAccountSync() {
+                // Remove existing handlers first
+                $("#BankNameSelect").off('change.accountSync');
+                $("#Head_AcCode").off('change.accountSync');
+                
+                // Sync Dropdown to Input
+                $("#BankNameSelect").on('change.accountSync', function() {
+                    var chId = $(this).val();
+                    console.log('🔄 Dropdown changed. ChId:', chId, 'Type:', typeof chId);
+                    
+                    if (!chId) return; // Skip if empty
+                    
+                    // Find the account by ChId (convert to number for comparison)
+                    var account = accountsData.find(function(a) { 
+                        return a.ChId == chId || a.chId == chId; 
+                    });
+                    
+                    if (account) {
+                        var code = account.Code || account.code || '';
+                        $("#Head_AcCode").val(code);
+                        console.log('✅ Synced code to input:', code, '(', (account.NameEng || account.nameEng), ')');
+                    } else {
+                        console.warn('⚠️ Account not found for ChId:', chId);
+                        console.log('Available accounts:', accountsData.map(function(a) { 
+                            return { ChId: a.ChId || a.chId, Code: a.Code || a.code, Name: a.NameEng || a.nameEng }; 
+                        }));
+                    }
+                });
+                
+                // Sync Input to Dropdown (when user types code manually)
+                $("#Head_AcCode").on('change.accountSync', function() {
+                    var code = $(this).val();
+                    console.log('🔄 Code input changed. Code:', code);
+                    
+                    if (!code) return; // Skip if empty
+                    
+                    // Find the account by code
+                    var account = accountsData.find(function(a) { 
+                        return (a.Code || a.code) == code; 
+                    });
+                    
+                    if (account) {
+                        var chId = account.ChId || account.chId;
+                        $("#BankNameSelect").val(chId);
+                        console.log('✅ Synced dropdown to:', (account.NameEng || account.nameEng), '(ChId:', chId, ')');
+                    } else {
+                        console.warn('⚠️ Account not found for code:', code);
+                    }
+                });
+            }
+            
+            // Setup initial sync handlers
+            setupAccountSync();
+            
+            // Override the setupSyncHandlers in the modal module
+            if (typeof AccountSearchModal !== 'undefined') {
+                AccountSearchModal.setupSyncHandlers = setupAccountSync;
+            }
+
+
+
+           
+            // Calculate on row delete
+            $("#detailsTable").on("click", ".btnDeleteRow", function() {
+                // Wait for row to be removed (it's removed in the other handler, but we need to wait or use a timeout)
+                setTimeout(calculateTotals, 50); 
+            });
+            
+            // Initial calculation
+            calculateTotals();
+
+        });
+    </script>
+}

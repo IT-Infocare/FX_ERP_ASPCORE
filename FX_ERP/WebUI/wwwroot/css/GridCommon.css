@@ -1,0 +1,32 @@
+﻿/* Apply to any table with class="common-grid" */
+.common-grid {
+    font-size: 14px;
+    border: 1px solid #dee2e6;
+}
+
+    /* Header styling */
+    .common-grid thead th {
+        background-color: #007BFF; /* Bootstrap primary blue */
+        color: #fff; /* white text */
+        text-align: center;
+        vertical-align: middle;
+        font-weight: 600;
+    }
+
+    /* Row hover effect */
+    .common-grid tbody tr:hover {
+        background-color: #e6f2ff; /* very light blue on hover */
+        cursor: pointer;
+    }
+
+    /* Selected row highlight */
+    .common-grid tbody tr.selected {
+        background-color: #cce5ff !important; /* light blue highlight */
+        color: #212529 !important; /* keep text readable */
+    }
+    /* Apply to any table with class="common-grid" */
+    .common-grid td,
+    .common-grid th {
+        padding: 9px 10px !important; /* reduce vertical + horizontal padding */
+        line-height: 1.4; /* tighter line spacing */
+    }

@@ -1,0 +1,430 @@
+@model SimpleBankReceiptApp.Domain.ViewModels.UserFormViewModel
+
+@{
+    ViewData["Title"] = Model.UU_ID == 0 ? "Create User" : "Edit User";
+    var isEdit = Model.UU_ID != 0;
+}
+
+<div class="container-fluid">
+    <!-- Page Heading -->
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800">
+            <i class="fas @(isEdit ? "fa-edit" : "fa-plus")"></i> @ViewData["Title"]
+        </h1>
+        <a asp-action="Users" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Back to List
+        </a>
+    </div>
+
+    <!-- Success/Error Messages -->
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fas fa-check-circle"></i> @TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-circle"></i> @TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <!-- Form Card -->
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary" style="color:white !important;" >User Information</h6>
+                </div>
+                <div class="card-body">
+                    <form asp-action="@(isEdit ? "EditUser" : "CreateUser")" method="post">
+                        @Html.AntiForgeryToken()
+                        
+                        @if (isEdit)
+                        {
+                            <input type="hidden" asp-for="UU_ID" />
+                        }
+                        else
+                        {
+                            @* Skip UU_ID input for new users as requested *@
+                        }
+
+                        <div class="form-group row">
+                            <label asp-for="UU_NAME" class="col-sm-3 col-form-label">
+                                Username <span class="text-danger">*</span>
+                            </label>
+                            <div class="col-sm-9">
+                                <div class="input-group">
+                                    <div class="input-group-prepend">
+                                        <span class="input-group-text">
+                                            <i class="fas fa-user"></i>
+                                        </span>
+                                    </div>
+                                    <input asp-for="UU_NAME" class="form-control" 
+                                           placeholder="Enter username" 
+                                           required />
+                                </div>
+                                <span asp-validation-for="UU_NAME" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="form-group row">
+                            <label asp-for="UU_PASSWORD" class="col-sm-3 col-form-label">
+                                Password <span class="text-danger">*</span>
+                            </label>
+                            <div class="col-sm-9">
+                                <div class="input-group">
+                                    <div class="input-group-prepend">
+                                        <span class="input-group-text">
+                                            <i class="fas fa-lock"></i>
+                                        </span>
+                                    </div>
+                                    <input asp-for="UU_PASSWORD" type="password" class="form-control" 
+                                           placeholder="Enter password" 
+                                           required="@(!isEdit)" />
+                                </div>
+                                <span asp-validation-for="UU_PASSWORD" class="text-danger"></span>
+                                <small class="form-text text-muted">
+                                    @(isEdit ? "Leave blank to keep current password" : "Minimum 6 characters")
+                                </small>
+                            </div>
+                        </div>
+
+                        <div class="form-group row">
+                            <label asp-for="EM_EMP_NAME_ENG" class="col-sm-3 col-form-label">
+                                Employee Name <span class="text-danger">*</span>
+                            </label>
+                            <div class="col-sm-9">
+                                <div class="input-group">
+                                    <div class="input-group-prepend">
+                                        <span class="input-group-text">
+                                            <i class="fas fa-user-tie"></i>
+                                        </span>
+                                    </div>
+                                    <input type="hidden" asp-for="UU_EM_ID" />
+                                    <input asp-for="EM_EMP_NAME_ENG" class="form-control" 
+                                           placeholder="Click search to select employee" 
+                                           readonly 
+                                           required
+                                           style="background-color: #fff; cursor: pointer;"
+                                           data-bs-toggle="modal" 
+                                           data-bs-target="#employeeModal" />
+                                    <div class="input-group-append">
+                                        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#employeeModal">
+                                            <i class="fas fa-search"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <span asp-validation-for="EM_EMP_NAME_ENG" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="form-group row">
+                            <label asp-for="UU_UR_ID" class="col-sm-3 col-form-label">
+                                Role <span class="text-danger">*</span>
+                            </label>
+                            <div class="col-sm-9">
+                                <div class="input-group">
+                                    <div class="input-group-prepend">
+                                        <span class="input-group-text">
+                                            <i class="fas fa-user-tag"></i>
+                                        </span>
+                                    </div>
+                                    <select asp-for="UU_UR_ID" class="form-control" required>
+                                        <option value="">-- Select Role --</option>
+                                        @foreach (var role in Model.Roles)
+                                        {
+                                            <option value="@role.UR_ID">@role.UR_NAME</option>
+                                        }
+                                    </select>
+                                </div>
+                                <span asp-validation-for="UU_UR_ID" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <hr />
+                        
+                        <div class="row">
+                            <div class="col-lg-12">
+                                <div class="card shadow mb-4">
+                                    <div class="card-header py-3">
+                                        <h6 class="m-0 font-weight-bold text-primary">Company Access</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="table-responsive">
+                                            <table class="table table-bordered" id="companyGrid" width="100%" cellspacing="0">
+                                                <thead>
+                                                    <tr>
+                                                        <th class="text-center" width="80">
+                                                            <div class="custom-control custom-checkbox small">
+                                                                <input type="checkbox" class="custom-control-input" id="checkAllCompanies">
+                                                                <label class="custom-control-label" for="checkAllCompanies">Select</label>
+                                                            </div>
+                                                        </th>
+                                                        <th>Company Name</th>
+                                                        <th>Role against Company <span class="text-danger">*</span></th>
+                                                       @*  <th>Action</th> *@
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    @for (int i = 0; i < Model.UserCompanies.Count; i++)
+                                                    {
+                                                        <tr class="@(Model.UserCompanies[i].IsSelected ? "table-primary" : "")">
+                                                            <td class="text-center">
+                                                                <input type="hidden" asp-for="UserCompanies[i].COMP_CODE" />
+                                                                <input type="hidden" asp-for="UserCompanies[i].COMP_NAME_EN" />
+                                                                <input type="checkbox" asp-for="UserCompanies[i].IsSelected" class="company-checkbox" />
+                                                            </td>
+                                                            <td>@Model.UserCompanies[i].COMP_NAME_EN</td>
+                                                            <td>
+                                                                <div class="position-relative">
+                                                                    <select asp-for="UserCompanies[i].SelectedRoleId" class="form-control role-dropdown" 
+                                                                            disabled="@(!Model.UserCompanies[i].IsSelected)"
+                                                                            data-required="@Model.UserCompanies[i].IsSelected">
+                                                                        <option value="0">-- Select Role --</option>
+                                                                        @foreach (var role in Model.Roles)
+                                                                        {
+                                                                            <option value="@role.UR_ID">@role.UR_NAME</option>
+                                                                        }
+                                                                    </select>
+                                                                    <div class="invalid-feedback" style="display:none;">Role is required when company is selected</div>
+                                                                </div>
+                                                            </td>
+                                                            @* <td class="text-center">
+                                                                <button type="button" class="btn btn-info btn-sm view-action"
+                                                                        data-userid="@Model.UU_ID"
+                                                                        onclick="viewAction(this)">
+                                                                    Action
+                                                                </button>
+                                                            </td> *@
+                                                        </tr>
+                                                    }
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr />
+
+                        <div class="form-group row">
+                            <div class="col-sm-9 offset-sm-3">
+                                <button type="submit" class="btn btn-primary btn-icon-split">
+                                    <span class="icon text-white-50">
+                                        <i class="fas @(isEdit ? "fa-save" : "fa-plus")"></i>
+                                    </span>
+                                    <span class="text">@(isEdit ? "Update User" : "Create User")</span>
+                                </button>
+                                <a asp-action="Users" class="btn btn-secondary">
+                                    <i class="fas fa-times"></i> Cancel
+                                </a>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Employee Selection Modal -->
+<div class="modal fade" id="employeeModal" tabindex="-1" role="dialog" aria-labelledby="employeeModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="employeeModalLabel">Select Employee</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="table-responsive">
+                    <!-- Search Input -->
+                    <div class="input-group mb-3">
+                        <div class="input-group-prepend">
+                            <span class="input-group-text"><i class="fas fa-search"></i></span>
+                        </div>
+                        <input type="text" id="employeeSearchInput" class="form-control" placeholder="Search employee...">
+                    </div>
+
+                    <table class="table table-bordered table-hover" id="employeeTable" width="100%" cellspacing="0">
+                        <thead class="thead-light">
+                            <tr>
+                                <th>Name</th>
+                                <th>Name (Arb)</th>
+                                <th style="width: 100px;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.Employees != null)
+                            {
+                                foreach (var emp in Model.Employees)
+                                {
+                                    <tr>
+                                        <td>@emp.EM_EMP_NAME_ENG</td>
+                                        <td>@emp.EM_EMP_NAME_ARB</td>
+                                        <td class="text-center">
+                                            <button type="button" class="btn btn-primary btn-sm select-employee" 
+                                                    data-id="@emp.EM_ID" 
+                                                    data-name="@emp.EM_EMP_NAME_ENG">
+                                                Select
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    
+    <script>
+        $(document).ready(function() {
+            
+            // Employee Selection Handler
+            $('.select-employee').click(function() {
+                var empId = $(this).data('id');
+                var empName = $(this).data('name');
+                
+                $('#UU_EM_ID').val(empId);
+                $('#EM_EMP_NAME_ENG').val(empName);
+                
+                // Clear validation state
+                $('#EM_EMP_NAME_ENG').removeClass('is-invalid');
+                $('#EM_EMP_NAME_ENG').closest('.form-group').find('.text-danger').text('');
+                
+                // Hide modal using Bootstrap 5 API
+                var modalEl = document.getElementById('employeeModal');
+                var modal = bootstrap.Modal.getInstance(modalEl);
+                modal.hide();
+            });
+
+            // Custom Search for Employee Grid (since DataTables is missing)
+            $("#employeeSearchInput").on("keyup", function() {
+                var value = $(this).val().toLowerCase();
+                $("#employeeTable tbody tr").filter(function() {
+                    $(this).toggle($(this).text().toLowerCase().indexOf(value) > -1)
+                });
+            });
+            // Auto-hide alerts after 5 seconds
+            setTimeout(function() {
+                $('.alert').fadeOut('slow');
+            }, 5000);
+
+            // Add select2 for better dropdown experience
+            $('select').addClass('select2');
+            
+            // Handle 'Select All' checkbox
+            $('#checkAllCompanies').change(function() {
+                var isChecked = $(this).is(':checked');
+                $('.company-checkbox').prop('checked', isChecked).trigger('change');
+            });
+            
+            // Handle company checkbox change
+            $('.company-checkbox').change(function() {
+                var isChecked = $(this).is(':checked');
+                var tr = $(this).closest('tr');
+                var dropdown = tr.find('.role-dropdown');
+                
+                dropdown.prop('disabled', !isChecked);
+                dropdown.attr('data-required', isChecked);
+                
+                if (isChecked) {
+                    tr.addClass('table-primary');
+                    // Automatically select the main role if none selected
+                    var mainRoleId = $('#UU_UR_ID').val();
+                    if (dropdown.val() === '0' && mainRoleId !== '') {
+                        dropdown.val(mainRoleId).trigger('change');
+                    }
+                } else {
+                    tr.removeClass('table-primary');
+                    dropdown.val('0').trigger('change');
+                    dropdown.removeClass('is-invalid');
+                }
+            });
+
+            // Clear validation error on change
+            $(document).on('change', '.role-dropdown', function() {
+                if ($(this).val() !== '0' && $(this).val() !== '') {
+                    $(this).removeClass('is-invalid');
+                    $(this).closest('td').find('.invalid-feedback').hide();
+                }
+            });
+
+            // Handle main role change - update selected companies that have default role
+            $('#UU_UR_ID').change(function() {
+                var mainRoleId = $(this).val();
+                if (mainRoleId !== '') {
+                    $('.company-checkbox:checked').each(function() {
+                        var dropdown = $(this).closest('tr').find('.role-dropdown');
+                        // Optional: only update if it was the same as previous main role or 0
+                        // For simplicity, we just leave it unless they want full sync
+                    });
+                }
+            });
+
+            // Form validation
+            $('form').submit(function() {
+                var isValid = true;
+                
+                // Check required fields
+                $('input[required], select[required]').each(function() {
+                    if ($(this).val() === '') {
+                        isValid = false;
+                        $(this).addClass('is-invalid');
+                    } else {
+                        $(this).removeClass('is-invalid');
+                    }
+                });
+
+                // Check roles for checked companies
+                var roleError = false;
+                $('.company-checkbox:checked').each(function() {
+                    var dropdown = $(this).closest('tr').find('.role-dropdown');
+                    if (dropdown.val() === '0' || dropdown.val() === '') {
+                        isValid = false;
+                        roleError = true;
+                        dropdown.addClass('is-invalid');
+                        dropdown.closest('td').find('.invalid-feedback').show();
+                    } else {
+                        dropdown.removeClass('is-invalid');
+                        dropdown.closest('td').find('.invalid-feedback').hide();
+                    }
+                });
+
+                if (roleError) {
+                    alert('Please select a role for all selected companies.');
+                }
+                
+                return isValid;
+            });
+            // View Action Handler
+            window.viewAction = function(btn) {
+                var userId = $(btn).data('userid');
+                var tr = $(btn).closest('tr');
+                var roleId = tr.find('.role-dropdown').val();
+                
+                if (roleId === '0' || roleId === '' || roleId === undefined) {
+                    alert('Please select a role first.');
+                    return;
+                }
+                
+                // Redirect to Action page
+                window.location.href = '/UserManagement/Action?userId=' + userId + '&roleId=' + roleId;
+            };
+        });
+    </script>
+}

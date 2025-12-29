@@ -1,0 +1,451 @@
+@{
+    ViewData["Title"] = "User Rights Management";
+}
+
+<div class="container-fluid">
+    <!-- Page Heading -->
+    <h1 class="h3 mb-4" style="color: white !important;">User Rights Management</h1>
+
+    <!-- Selection Card -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">Selection Criteria</h6>
+        </div>
+        <div class="card-body">
+            <form id="selectionForm">
+                <div class="form-row align-items-end">
+                    <!-- User Selection -->
+                    <div class="form-group col-md-6">
+                        <label for="EmployeeName">Employee Name</label>
+                        <div class="input-group">
+                            <input type="text" id="EmployeeName" class="form-control" readonly placeholder="Select Employee..." style="background-color: #fff; cursor: pointer;">
+                            <input type="hidden" id="SelectedUserId" />
+                            <input type="hidden" id="SelectedRoleId" />
+                            <input type="hidden" id="SelectedUcId" />
+                            <div class="input-group-append">
+                                <button class="btn btn-primary" type="button" id="btnSearchUser">
+                                    <i class="fas fa-search"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Company Selection -->
+                    <div class="form-group col-md-6">
+                        <label for="CompanySelect">Company</label>
+                        <select id="CompanySelect" class="form-control" disabled>
+                            <option value="">-- Select Company --</option>
+                        </select>
+                    </div>
+
+                    <!-- Role  -->
+                    <div class="form-group col-md-6">
+                        <label for="CompanySelect">Role</label>
+                        <input type="text" class="form-control"  id="RoleName" readonly />
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Rights Grid Card -->
+    <div class="card shadow mb-4" id="rightsCard" style="display:none;">
+        <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+            <h6 class="m-0 font-weight-bold text-primary" style="color: white !important;">Module Rights</h6>
+            <div class="custom-control custom-checkbox mr-3">
+                 <!-- Global checkers placeholder if needed in header, but user asked for "outside top of grid" -->
+            </div>
+        </div>
+        <div class="card-body">
+            
+            <div class="row mb-3">
+                <div class="col-md-12">
+                    <div class="custom-control custom-checkbox custom-control-inline">
+                        <input type="checkbox" class="custom-control-input" id="checkAllFormsAccess">
+                        <label class="custom-control-label" for="checkAllFormsAccess">Select All Forms Access</label>
+                    </div>
+                    <div class="custom-control custom-checkbox custom-control-inline">
+                        <input type="checkbox" class="custom-control-input" id="checkAllFormsOps">
+                        <label class="custom-control-label" for="checkAllFormsOps">Select All Forms Operations</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-striped table-bordered table-hover common-grid" id="rightsGrid" width="100%" cellspacing="0">
+                    <thead class="thead-dark">
+                        <tr>
+                            <th style="display:none;" >Module</th>
+                            <th>Form Name</th>
+                            <th class="text-center">All</th>
+                            <th class="text-center">Access</th>
+                            <th class="text-center">Add</th>
+                            <th class="text-center">Edit</th>
+                            <th class="text-center">Delete</th>
+                            <th class="text-center">Auth</th>
+                            <th class="text-center">Print</th>
+                            <th class="text-center">Post</th>
+                           
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Rows loaded via JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <hr />
+            <div class="d-flex justify-content-end">
+                <button type="button" class="btn btn-primary mr-2" id="btnSaveRights"><i class="fas fa-save"></i> Save</button>
+                <button type="button" class="btn btn-secondary" id="btnCancelRights"><i class="fas fa-times"></i> Cancel</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- User Search Modal -->
+<div class="modal fade" id="userSearchModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Select User</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="row mb-3">
+                    <div class="col-md-12">
+                         <div class="input-group">
+                            <input type="text" id="userSearchTerm" class="form-control" placeholder="Search by Name...">
+                            <div class="input-group-append">
+                                <button class="btn btn-primary" id="btnDoSearchUser"><i class="fas fa-search"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover" id="userSearchTable">
+                        <thead>
+                            <tr>
+                                <th>Name (Eng)</th>
+                                <th>Name (Arb)</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+                 <!-- Simple Pager -->
+                <nav aria-label="User search pagination">
+                    <ul class="pagination justify-content-center" id="userSearchPagination">
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            
+            // --- User Search Logic ---
+            var userSearchState = { pageNumber: 1, pageSize: 5, searchTerm: '' };
+
+            $('#btnSearchUser, #EmployeeName').click(function () {
+                $('#userSearchModal').modal('show');
+                loadUsers();
+            });
+
+            $('#btnDoSearchUser').click(function () {
+                userSearchState.searchTerm = $('#userSearchTerm').val();
+                userSearchState.pageNumber = 1;
+                loadUsers();
+            });
+            
+            // Allow enter key in search box
+            $('#userSearchTerm').on('keypress', function (e) {
+                if(e.which === 13){
+                    $('#btnDoSearchUser').click();
+                }
+            });
+
+            function loadUsers() {
+                $.get('/UserRights/SearchUsers', userSearchState, function (response) {
+                    var tbody = $('#userSearchTable tbody');
+                    tbody.empty();
+                    
+                    if (response.data && response.data.length > 0) {
+                        $.each(response.data, function (i, user) {
+                            var tr = $('<tr>');
+                            tr.append($('<td>').text(user.eM_EMP_NAME_ENG));
+                            tr.append($('<td>').text(user.eM_EMP_NAME_ARB));
+                            
+                            var btn = $('<button>').addClass('btn btn-sm btn-success').text('Select')
+                                .click(function () { selectUser(user); });
+                            tr.append($('<td>').addClass('text-center').append(btn));
+                            
+                            tbody.append(tr);
+                        });
+                    } else {
+                        tbody.append($('<tr>').append($('<td colspan="3">').addClass('text-center').text('No users found')));
+                    }
+
+                    renderPagination(response.totalCount);
+                });
+            }
+
+            function renderPagination(totalCount) {
+                var totalPages = Math.ceil(totalCount / userSearchState.pageSize);
+                var ul = $('#userSearchPagination');
+                ul.empty();
+                
+                if (totalPages <= 1) return;
+
+                // Prev
+                var prevLi = $('<li>').addClass('page-item').addClass(userSearchState.pageNumber === 1 ? 'disabled' : '');
+                var prevA = $('<a>').addClass('page-link').text('Previous').attr('href', '#').click(function(e) {
+                    e.preventDefault();
+                    if(userSearchState.pageNumber > 1) {
+                         userSearchState.pageNumber--;
+                         loadUsers();
+                    }
+                });
+                prevLi.append(prevA);
+                ul.append(prevLi);
+
+                // Pages (Simplified: just Show current, prev, next or all if few)
+                // For simplicity showing basic range
+                for(var i=1; i<=totalPages; i++) {
+                     // Show limited pages logic could go here, for now show all if < 10
+                     if (totalPages > 10 && Math.abs(userSearchState.pageNumber - i) > 2 && i !== 1 && i !== totalPages) continue;
+                     
+                     var li = $('<li>').addClass('page-item').addClass(i === userSearchState.pageNumber ? 'active' : '');
+                     var a = $('<a>').addClass('page-link').text(i).attr('href', '#').data('page', i).click(function(e) {
+                         e.preventDefault();
+                         userSearchState.pageNumber = $(this).data('page');
+                         loadUsers();
+                     });
+                     li.append(a);
+                     ul.append(li);
+                }
+
+                // Next
+                var nextLi = $('<li>').addClass('page-item').addClass(userSearchState.pageNumber === totalPages ? 'disabled' : '');
+                var nextA = $('<a>').addClass('page-link').text('Next').attr('href', '#').click(function(e) {
+                    e.preventDefault();
+                    if(userSearchState.pageNumber < totalPages) {
+                         userSearchState.pageNumber++;
+                         loadUsers();
+                    }
+                });
+                nextLi.append(nextA);
+                ul.append(nextLi);
+            }
+
+            function selectUser(user) {
+                $('#SelectedUserId').val(user.uU_ID);
+                $('#SelectedRoleId').val(user.uU_UR_ID); // Assuming fetched
+                $('#EmployeeName').val(user.eM_EMP_NAME_ENG);
+                $('#userSearchModal').modal('hide');
+                
+                // Load Companies
+                loadCompanies(user.uU_ID);
+            }
+
+            // --- Company Logic ---
+            function loadCompanies(userId) {
+                var select = $('#CompanySelect');
+                select.prop('disabled', true).empty().append('<option>Loading...</option>');
+                
+                $.get('/UserRights/GetUserCompanies', { userId: userId }, function (data) {
+                    select.empty().append('<option value="">-- Select Company --</option>');
+                    if (data && data.length > 0) {
+                        $.each(data, function (i, item) {
+                            select.append($('<option>').val(item.comP_CODE).text(item.comP_NAME_EN));
+                        });
+                        select.prop('disabled', false);
+                    } else {
+                        select.append('<option disabled>No companies assigned</option>');
+                    }
+                });
+            }
+
+            $('#CompanySelect').change(function () {
+                var compCode = $(this).val();
+                var userId = $('#SelectedUserId').val();
+                
+                if (compCode && userId) {
+                    // Fetch Role Name and ID for this User+Company
+                    $.get('/UserRights/GetUserRoleName', { userId: userId, compCode: compCode }, function(roleData){
+                        if(roleData) {
+                            $('#RoleName').val(roleData.uR_NAME);
+                            $('#SelectedRoleId').val(roleData.uR_ID); // Update Role ID
+                            $('#SelectedUcId').val(roleData.uC_ID); // Store UC_ID
+                            
+                            // Now load grid with UC_ID
+                            loadRightsGrid(roleData.uC_ID, roleData.uR_ID, compCode);
+                        } else {
+                            $('#RoleName').val('No Role Found');
+                            $('#rightsCard').hide();
+                            alert('No role assigned to this user for the selected company.');
+                        }
+                    });
+                } else {
+                    $('#rightsCard').hide();
+                }
+            });
+
+            // --- Rights Grid Logic ---
+            function loadRightsGrid(ucId, roleId, compCode) {
+                $('#rightsGrid tbody').html('<tr><td colspan="10" class="text-center">Loading rights...</td></tr>');
+                $('#rightsCard').show();
+
+                $.get('/UserRights/GetModuleRights', { ucId: ucId, roleId: roleId, compCode: compCode }, function (data) {
+                    console.log('=== GRID DATA RECEIVED ===');
+                    console.log('Total rows:', data ? data.length : 0);
+                    if (data && data.length > 0) {
+                        alert('First row sample:', data[0]);
+                        alert('Checkbox values for first row:', {
+                            tR_ACCESS: data[0].tR_ACCESS,
+                            tR_ALLOW_ADD: data[0].tR_ALLOW_ADD,
+                            tR_ALLOW_EDIT: data[0].tR_ALLOW_EDIT,
+                            tR_ALLOW_ALL: data[0].tR_ALLOW_ALL
+                        });
+                    }
+                    
+                    var tbody = $('#rightsGrid tbody');
+                    tbody.empty();
+                    
+                    if (!data || data.length === 0) {
+                        tbody.append('<tr><td colspan="10" class="text-center">No modules found for this company configurations.</td></tr>');
+                        return;
+                    }
+
+                    var currentModuleId = -1;
+
+                    $.each(data, function (i, row) {
+                         // Group Header if Module changes
+                         if (row.uM_ID !== currentModuleId) {
+                             currentModuleId = row.uM_ID;
+                             tbody.append($('<tr>').addClass('table-primary').append(
+                                 $('<td>').attr('colspan', 10).html('<strong>' + (row.uM_SHORT_DESC || 'Unknown Module') + '</strong>')
+                             ));
+                         }
+
+                         var tr = $('<tr>').attr('data-rid', row.rR_ID).attr('data-mfid', row.mF_ID).attr('data-umid', row.uM_ID);
+
+                         tr.append($('<td style="display:none">').text('')); // Spacer for module hierarchy indent
+                         tr.append($('<td>').text(row.mF_NAME));
+                         
+                         // Debug log for first row
+                         if (i === 0) {
+                             console.log('Creating checkboxes for first form:', row.mF_NAME);
+                             console.log('  tR_ALLOW_ALL:', row.tR_ALLOW_ALL, 'Type:', typeof row.tR_ALLOW_ALL);
+                             console.log('  tR_ACCESS:', row.tR_ACCESS, 'Type:', typeof row.tR_ACCESS);
+                             console.log('  tR_ALLOW_ADD:', row.tR_ALLOW_ADD, 'Type:', typeof row.tR_ALLOW_ADD);
+                         }
+                         
+                         // Checkboxes
+                            tr.append(makeCheckTd('all', row.tR_ALLOW_ALL));
+                         tr.append(makeCheckTd('access', row.tR_ACCESS));
+                         tr.append(makeCheckTd('add', row.tR_ALLOW_ADD));
+                         tr.append(makeCheckTd('edit', row.tR_ALLOW_EDIT));
+                         tr.append(makeCheckTd('delete', row.tR_ALLOW_DELETE));
+                         tr.append(makeCheckTd('auth', row.tR_ALLOW_AUTHORISE));
+                         tr.append(makeCheckTd('print', row.tR_ALLOW_PRINT));
+                         tr.append(makeCheckTd('post', row.tR_ALLOW_POST));
+                      
+
+                         tbody.append(tr);
+                    });
+                });
+            }
+
+            function makeCheckTd(type, isChecked) {
+                var div = $('<div>').addClass('custom-control custom-checkbox text-center');
+                var input = $('<input>').attr('type', 'checkbox').addClass('custom-control-input chk-' + type);
+                var id = 'chk_' + type + '_' + Math.floor(Math.random() * 1000000); // Random ID for label matching
+                input.attr('id', id);
+                
+                // Handle 'True'/'False' strings, booleans, and integers (0/1)
+                if (isChecked === 'True' || isChecked === true || isChecked === 1 || isChecked === '1') {
+                    input.prop('checked', true);
+                }
+                
+                var label = $('<label>').addClass('custom-control-label').attr('for', id).html('&nbsp;');
+                div.append(input).append(label);
+                
+                return $('<td>').addClass('text-center').append(div);
+            }
+
+            // --- Global Checkboxes ---
+            $('#checkAllFormsAccess').change(function () {
+                var checked = $(this).is(':checked');
+                $('.chk-access').prop('checked', checked);
+            });
+
+            $('#checkAllFormsOps').change(function () {
+                 var checked = $(this).is(':checked');
+                 // Select all operation columns
+                 $('.chk-add, .chk-edit, .chk-delete, .chk-auth, .chk-print, .chk-post, .chk-all').prop('checked', checked);
+            });
+
+            // --- Actions ---
+            $('#btnSaveRights').click(function () {
+                // Collect data
+                var compCode = $('#CompanySelect').val();
+                var roleId = $('#SelectedRoleId').val();
+                var ucId = $('#SelectedUcId').val();
+                var rightsData = [];
+
+                $('#rightsGrid tbody tr[data-mfid]').each(function () {
+                    var tr = $(this);
+                    rightsData.push({
+                        UA_UC_ID: parseInt(ucId),
+                        UA_UR_ID: parseInt(roleId),
+                        UA_UM_ID: tr.data('umid'),
+                        UA_MF_ID: tr.data('mfid'),
+                        COMP_CODE: parseInt(compCode),
+                        UA_ACCESS: tr.find('.chk-access').is(':checked'),
+                        UA_ALLOW_ADD: tr.find('.chk-add').is(':checked'),
+                        UA_ALLOW_EDIT: tr.find('.chk-edit').is(':checked'),
+                        UA_ALLOW_DELETE: tr.find('.chk-delete').is(':checked'),
+                        UA_ALLOW_AUTHORISE: tr.find('.chk-auth').is(':checked'),
+                        UA_ALLOW_PRINT: tr.find('.chk-print').is(':checked'),
+                        UA_ALLOW_POST: tr.find('.chk-post').is(':checked'),
+                        UA_ALLOW_ALL: tr.find('.chk-all').is(':checked')
+                    });
+                });
+
+                       $.ajax({
+            url: '/UserRights/SaveRights',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(rightsData),
+            success: function (resp) {
+                if (resp.success) {
+                    alert(resp.message);
+                } else {
+                    alert('Error: ' + resp.message);
+                }
+            },
+            error: function () {
+                alert('Server error');
+            }
+        });
+            });
+            
+            $('#btnCancelRights').click(function(){
+                 if(confirm('Are you sure you want to cancel changes?')){
+                      var compCode = $('#CompanySelect').val();
+                      var roleId = $('#SelectedRoleId').val();
+                      var ucId = $('#SelectedUcId').val();
+                      loadRightsGrid(ucId, roleId, compCode); // Reload
+                 }
+            });
+
+        });
+    </script>
+}
